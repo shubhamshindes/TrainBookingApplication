@@ -1,0 +1,143 @@
+<main class="page-width inner-page train-search-page">
+  <section class="search-hero">
+    <div>
+      <span class="section-kicker">THE DEPARTURE BOARD</span>
+      <h1>Where to next<span class="brand-dot">?</span></h1>
+      <p>Search the train network and check live seat availability.</p>
+    </div>
+    <div class="search-hero-mark" aria-hidden="true">↗</div>
+  </section>
+
+  <section class="search-card route-search-card">
+    <div class="search-card-heading">
+      <div><span class="section-kicker">LET'S GET YOU THERE</span><h2>Choose your route</h2></div>
+      <span class="search-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+    </div>
+    <form class="search-form" (ngSubmit)="search()">
+      <label class="field">
+        <span>Leaving from</span>
+        <span class="input-wrap">
+          <span class="input-icon origin-icon">●</span>
+          <input name="source" [(ngModel)]="source" list="train-sources" placeholder="Any station" autocomplete="off">
+        </span>
+        <datalist id="train-sources"><option *ngFor="let station of sources" [value]="station"></option></datalist>
+      </label>
+      <button class="swap-button" type="button" (click)="swapRoute()" aria-label="Swap route">⇄</button>
+      <label class="field">
+        <span>Going to</span>
+        <span class="input-wrap">
+          <span class="input-icon destination-icon">●</span>
+          <input name="destination" [(ngModel)]="destination" list="train-destinations" placeholder="Any station" autocomplete="off">
+        </span>
+        <datalist id="train-destinations"><option *ngFor="let station of destinations" [value]="station"></option></datalist>
+      </label>
+      <div class="search-divider"></div>
+      <div class="search-field-note">
+        <span class="calendar-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <span><small>YOUR PLAN</small><strong>Live search</strong></span>
+      </div>
+      <button class="button button-lime search-submit" type="submit">Search trains <span aria-hidden="true">↗</span></button>
+    </form>
+  </section>
+
+  <div class="scope-note"><span class="scope-icon">i</span><span>Routes and seats come live from the train service. Travel dates and fares are not provided by the current API.</span></div>
+
+  <section class="search-content">
+    <div class="results-board">
+      <div class="results-heading">
+        <div>
+          <span class="section-kicker">AVAILABLE ROUTES</span>
+          <h2>{{ source || 'All stations' }} <span class="heading-arrow">→</span> {{ destination || 'All stations' }}</h2>
+        </div>
+        <div class="results-actions" *ngIf="!loading">
+          <label class="sort-control">
+            <span>Sort by</span>
+            <select [(ngModel)]="sortBy" name="sortBy">
+              <option value="AVAILABILITY">Seats available</option>
+              <option value="NAME">Train name</option>
+              <option value="ROUTE">Route</option>
+            </select>
+          </label>
+          <span class="result-count">{{ results.length }} {{ results.length === 1 ? 'train' : 'trains' }}</span>
+        </div>
+      </div>
+
+      <div class="loading-panel" *ngIf="loading"><span class="loader"></span><span>Checking the departure board…</span></div>
+      <div class="empty-panel" *ngIf="!loading && !results.length">
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+        <h3>{{ source || destination ? 'No trains match this route' : 'No train routes available yet' }}</h3>
+        <p>{{ source || destination ? 'Try different stations or clear your filters.' : 'An administrator can add trains from Manage network.' }}</p>
+        <button *ngIf="source || destination" type="button" class="text-button" (click)="clearSearch()">Clear route filters</button>
+      </div>
+
+      <article class="train-card" *ngFor="let train of sortedResults">
+        <div class="train-card-head">
+          <div class="train-identity">
+            <span class="train-glyph" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 18l-2 3m10-3 2 3M8.5 14.5h.01M15.5 14.5h.01"/></svg>
+            </span>
+            <div><h3>{{ train.name }}</h3><span>Train #{{ train.id }}</span></div>
+          </div>
+          <button class="availability-refresh" type="button" (click)="refreshAvailability(train)" aria-label="Refresh seat availability">↻ <span>Refresh seats</span></button>
+        </div>
+        <div class="train-route">
+          <div class="train-stop"><span class="station-time">{{ train.source.substring(0, 3).toUpperCase() }}</span><strong>{{ train.source }}</strong><small>Departure station</small></div>
+          <div class="train-route-line">
+            <span class="route-line-track"></span>
+            <span class="route-train" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-4-4 4 4-4 4"/></svg>
+            </span>
+            <span class="route-line-caption">DIRECT ROUTE</span>
+          </div>
+          <div class="train-stop destination-stop"><span class="station-time">{{ train.destination.substring(0, 3).toUpperCase() }}</span><strong>{{ train.destination }}</strong><small>Arrival station</small></div>
+        </div>
+        <div class="train-card-foot">
+          <div class="seats-indicator" [class.seats-low]="train.availableSeats > 0 && train.availableSeats <= 10" [class.seats-out]="train.availableSeats < 1">
+            <span class="seat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v10h10M7 14l-1 6m11-6 1 6M7 10h6"/></svg>
+            </span>
+            <span><strong>{{ train.availableSeats }}</strong> {{ train.availableSeats === 1 ? 'seat' : 'seats' }} available</span>
+          </div>
+          <div class="book-controls">
+            <label class="seat-picker">
+              <span>Seats</span>
+              <input type="number" [ngModel]="seatsFor(train)" (ngModelChange)="seatCounts[train.id] = $event" [name]="'seats-' + train.id" min="1" [max]="train.availableSeats" [disabled]="train.availableSeats < 1" aria-label="Number of seats to book">
+            </label>
+            <button class="button button-dark book-button" type="button" [disabled]="busyTrainId === train.id || train.availableSeats < 1" (click)="book(train)">
+              {{ train.availableSeats ? 'Book seats' : 'Fully booked' }} <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <aside class="side-column">
+      <div class="aside-card journey-aside">
+        <div class="aside-card-top"><span class="section-kicker">AI TRAVEL HELP</span><span class="aside-spark">✳</span></div>
+        <h3>Questions about<br><em>your trip?</em></h3>
+        <p>Ask our RAG assistant about routes, seat counts, cancellations, or sandbox payments.</p>
+        <a class="aside-cta" routerLink="/assistant">Open AI assistant <span aria-hidden="true">↗</span></a>
+        <div class="aside-route"><span>ORIGIN</span><i></i><span>DEST</span></div>
+        <div class="aside-bottom"><span>TRACKLINE AI</span><span>LIVE</span></div>
+      </div>
+
+      <div class="quick-stat">
+        <span class="stat-number">{{ results.length }}</span>
+        <div><strong>Matching trains</strong><small>Based on current filter</small></div>
+      </div>
+
+      <div class="guest-card">
+        <span class="guest-icon">✳</span>
+        <h3>Manage reservations</h3>
+        <p>View your booked seats, record sandbox payments, or cancel trips anytime.</p>
+        <a class="text-button" routerLink="/bookings">Open my bookings →</a>
+      </div>
+    </aside>
+  </section>
+</main>

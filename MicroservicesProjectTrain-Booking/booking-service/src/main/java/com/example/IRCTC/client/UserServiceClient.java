@@ -16,6 +16,12 @@ import java.util.Map;
 @FeignClient(name = "USER-SERVICE", fallback = UserServiceClientFallback.class)
 public interface UserServiceClient {
 
+    /** Resolve the caller from their authenticated token. */
+    @GetMapping("/user/me")
+    ResponseEntity<UserDto> getCurrentUser(
+            @RequestHeader("Authorization") String authorization
+    );
+
     /**
      * Fetch a user by ID from the user-service.
      */

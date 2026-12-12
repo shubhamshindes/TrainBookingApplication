@@ -1,0 +1,19 @@
+# Local credentials and environment overrides
+.env
+.env.local
+
+# Eclipse workspace state (local metadata and file history)
+.metadata/
+
+# Local runtime logs and generated output
+logs/
+**/logs/
+output/
+
+# Frontend dependencies and build/cache artifacts
+**/node_modules/
+**/.angular/
+frontend/dist/
+
+# Personal document stored beside the project, not application source
+/Shubham_Shinde_Resume_Trackline.tex

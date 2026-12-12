@@ -52,30 +52,84 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Fail "docke
 Write-OK "Docker: $(docker --version)"
 
 # ── Start infra ───────────────────────────────────────────────────────────────
-Write-Step "Starting infrastructure (MySQL + Redis + Kafka via Docker)..."
-docker compose -f "$Root\docker-compose.infra.yml" up -d
-if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to start Docker infra." }
+# Load simple KEY=VALUE settings from the root .env file. Variables already set
+# in this PowerShell process take precedence. Values are inherited by Java child windows.
+$dotenvPath = Join-Path $Root ".env"
+if (Test-Path -LiteralPath $dotenvPath) {
+    foreach ($line in Get-Content -LiteralPath $dotenvPath) {
+        $setting = $line.Trim()
+        if (-not $setting -or $setting.StartsWith("#")) { continue }
+        $parts = $setting -split "=", 2
+        if ($parts.Count -ne 2) { continue }
 
-# ── Wait for MySQL ────────────────────────────────────────────────────────────
-Write-Step "Waiting for MySQL to become healthy..."
-$maxWait = 120   # seconds
-$elapsed = 0
-$ready   = $false
-
-while ($elapsed -lt $maxWait) {
-    $status = docker inspect --format="{{.State.Health.Status}}" irctc-mysql-local 2>$null
-    if ($status -eq "healthy") { $ready = $true; break }
-    Write-Host "    MySQL status: $status (${elapsed}s elapsed)..." -ForegroundColor DarkGray
-    Start-Sleep -Seconds 5
-    $elapsed += 5
+        $name = $parts[0].Trim()
+        $value = $parts[1].Trim()
+        if ($name -notmatch '^[A-Za-z_][A-Za-z0-9_]*$') { continue }
+        if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+        $currentValue = [Environment]::GetEnvironmentVariable($name, "Process")
+        if ([string]::IsNullOrWhiteSpace($currentValue)) {
+            Set-Item -Path "Env:$name" -Value $value
+        }
+    }
 }
-if (-not $ready) { Write-Fail "MySQL did not become healthy within ${maxWait}s." }
-Write-OK "MySQL is healthy."
 
-Write-Step "Ensuring MySQL databases exist..."
-docker exec irctc-mysql-local mysql -uroot -pBoss@8055 -e "CREATE DATABASE IF NOT EXISTS user_db; CREATE DATABASE IF NOT EXISTS train_db; CREATE DATABASE IF NOT EXISTS booking_db; CREATE DATABASE IF NOT EXISTS payment_db;"
-if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to create required MySQL databases." }
-Write-OK "Databases ready: user_db, train_db, booking_db, payment_db."
+if (-not $env:MYSQL_ROOT_PASSWORD) { $env:MYSQL_ROOT_PASSWORD = "Boss@8055" }
+if (-not $env:RAG_DB_PASSWORD) { $env:RAG_DB_PASSWORD = "postgres" }
+
+function Test-LocalPort {
+    param([int]$Port)
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $iar = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+        if ($iar.AsyncWaitHandle.WaitOne(500, $false)) {
+            $client.EndConnect($iar)
+            return $true
+        }
+        return $false
+    } catch {
+        return $false
+    } finally {
+        $client.Dispose()
+    }
+}
+
+$mysqlContainerStatus = docker inspect --format="{{.State.Status}}" irctc-mysql-local 2>$null
+$useLocalMysql = ($mysqlContainerStatus -ne "running") -and (Test-LocalPort -Port 3306)
+
+if ($useLocalMysql) {
+    Write-Warn "Port 3306 is already in use by local MySQL; starting Redis, Kafka, and pgvector via Docker..."
+    docker compose -f "$Root\docker-compose.infra.yml" up -d redis zookeeper kafka rag-db
+    if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to start Docker infra." }
+    Write-OK "Using existing MySQL instance on localhost:3306."
+} else {
+    Write-Step "Starting infrastructure (MySQL + Redis + Kafka + pgvector via Docker)..."
+    docker compose -f "$Root\docker-compose.infra.yml" up -d
+    if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to start Docker infra." }
+
+    # ── Wait for MySQL ────────────────────────────────────────────────────────────
+    Write-Step "Waiting for MySQL to become healthy..."
+    $maxWait = 120   # seconds
+    $elapsed = 0
+    $ready   = $false
+
+    while ($elapsed -lt $maxWait) {
+        $status = docker inspect --format="{{.State.Health.Status}}" irctc-mysql-local 2>$null
+        if ($status -eq "healthy") { $ready = $true; break }
+        Write-Host "    MySQL status: $status (${elapsed}s elapsed)..." -ForegroundColor DarkGray
+        Start-Sleep -Seconds 5
+        $elapsed += 5
+    }
+    if (-not $ready) { Write-Fail "MySQL did not become healthy within ${maxWait}s." }
+    Write-OK "MySQL is healthy."
+
+    Write-Step "Ensuring MySQL databases exist..."
+    $mysqlPasswordArgument = "-p$($env:MYSQL_ROOT_PASSWORD)"
+    docker exec irctc-mysql-local mysql -uroot $mysqlPasswordArgument -e "CREATE DATABASE IF NOT EXISTS user_db; CREATE DATABASE IF NOT EXISTS train_db; CREATE DATABASE IF NOT EXISTS booking_db; CREATE DATABASE IF NOT EXISTS payment_db;"
+    if ($LASTEXITCODE -ne 0) { Write-Fail "Failed to create required MySQL databases." }
+    Write-OK "Databases ready: user_db, train_db, booking_db, payment_db."
+}
 
 # ── Wait for Redis ────────────────────────────────────────────────────────────
 Write-Step "Waiting for Redis to become healthy..."
@@ -107,9 +161,25 @@ while ($elapsed -lt 120) {
 if (-not $ready) { Write-Fail "Kafka did not become healthy within 120s." }
 Write-OK "Kafka is healthy."
 
+# ── Wait for pgvector ─────────────────────────────────────────────────────────
+Write-Step "Waiting for the RAG vector database to become healthy..."
+$elapsed = 0
+$ready   = $false
+
+while ($elapsed -lt 60) {
+    $status = docker inspect --format="{{.State.Health.Status}}" irctc-rag-db-local 2>$null
+    if ($status -eq "healthy") { $ready = $true; break }
+    Write-Host "    RAG database status: $status (${elapsed}s elapsed)..." -ForegroundColor DarkGray
+    Start-Sleep -Seconds 3
+    $elapsed += 3
+}
+if (-not $ready) { Write-Fail "RAG vector database did not become healthy within 60s." }
+Write-OK "RAG vector database is healthy."
+
 if ($InfraOnly) {
     Write-Host "`nInfra-only mode. Services not started." -ForegroundColor Yellow
     Write-Host "  MySQL  -> localhost:3306  (dbs: user_db, train_db, booking_db, payment_db, user: root, pass: Boss@8055)"
+    Write-Host "  pgvector -> localhost:5432 (db: rag_db, user: postgres)"
     Write-Host "  Redis  -> localhost:6379"
     Write-Host "  Kafka  -> localhost:9092"
     exit 0
@@ -160,13 +230,17 @@ function Start-Service {
 
     $safeName = $Name.Replace("'", "''")
     $safeJarPath = $jar.FullName.Replace("'", "''")
-    $cmd = "Write-Host '--- $safeName ---' -ForegroundColor Cyan; java -jar '$safeJarPath'"
+    # Pin Eureka registration to loopback so local Wi-Fi/sleep IP changes cannot stale routes.
+    # Quote -D properties so PowerShell does not split on the dot, and pass via -EncodedCommand
+    # so spaces in the workspace path are preserved across Start-Process.
+    $cmd = "Write-Host '--- $safeName ---' -ForegroundColor Cyan; java `"-Deureka.instance.ip-address=127.0.0.1`" `"-Deureka.instance.prefer-ip-address=true`" -jar '$safeJarPath'"
+    $encodedCmd = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($cmd))
     Write-OK "Launching $Name  ->  $($jar.Name)"
 
     Start-Process powershell -ArgumentList @(
         "-NoExit",
         "-ExecutionPolicy", "Bypass",
-        "-Command", $cmd
+        "-EncodedCommand", $encodedCmd
     )
 }
 
@@ -177,7 +251,7 @@ Start-Service -Name "eureka-server"   -Dir "eureka-server"
 Write-Host "    Waiting for Eureka to start on http://localhost:8761 ..." -ForegroundColor DarkGray
 $elapsed = 0
 $ready = $false
-while ($elapsed -lt 90) {
+while ($elapsed -lt 180) {
     try {
         $response = Invoke-WebRequest -Uri "http://localhost:8761" -UseBasicParsing -TimeoutSec 5
         if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 500) {
@@ -190,7 +264,7 @@ while ($elapsed -lt 90) {
     Start-Sleep -Seconds 5
     $elapsed += 5
 }
-if (-not $ready) { Write-Fail "Eureka did not start within 90s. Check the eureka-server PowerShell window for errors." }
+if (-not $ready) { Write-Fail "Eureka did not start within 180s. Check the eureka-server PowerShell window for errors." }
 Write-OK "Eureka is running."
 
 Start-Service -Name "api-gateway"     -Dir "api-gateway"

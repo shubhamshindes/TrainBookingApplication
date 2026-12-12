@@ -1,0 +1,50 @@
+<main class="page-width inner-page feature-page">
+  <section class="page-heading">
+    <div>
+      <span class="section-kicker">A LITTLE ABOUT YOU</span>
+      <h1>Your account<span class="brand-dot">.</span></h1>
+      <p>Keep your details up to date for the next time you travel.</p>
+    </div>
+    <div class="profile-badge" *ngIf="auth.user() as user">
+      <span class="avatar avatar-large">{{ user.userName.charAt(0).toUpperCase() }}</span>
+      <span>{{ auth.isAdmin() ? 'ADMIN ACCOUNT' : 'PASSENGER ACCOUNT' }}</span>
+    </div>
+  </section>
+
+  <form class="profile-card" (ngSubmit)="save()">
+    <div class="profile-card-heading"><span class="section-kicker">PROFILE DETAILS</span><span class="profile-id">MEMBER #{{ auth.user()?.id }}</span></div>
+    <div class="profile-fields">
+      <label class="field"><span>Username</span><input name="profileUserName" [(ngModel)]="profile.userName" required minlength="3" autocomplete="username"></label>
+      <label class="field"><span>Email address</span><input name="profileEmail" type="email" [(ngModel)]="profile.email" required autocomplete="email"></label>
+    </div>
+    <div class="profile-footer"><p>Your password stays private and is never shown here.</p><button class="button button-dark" type="submit" [disabled]="busy">{{ busy ? 'Saving…' : 'Save changes' }} <span aria-hidden="true">↗</span></button></div>
+  </form>
+
+  <form class="profile-card password-card" (ngSubmit)="changePassword()">
+    <div class="profile-card-heading"><div><span class="section-kicker">SECURITY</span><h2>Change password</h2></div></div>
+    <div class="profile-fields">
+      <label class="field"><span>Current password</span><input name="currentPassword" type="password" [(ngModel)]="passwordForm.currentPassword" autocomplete="current-password" required></label>
+      <label class="field"><span>New password</span><input name="newPassword" type="password" [(ngModel)]="passwordForm.newPassword" autocomplete="new-password" minlength="8" required></label>
+      <label class="field"><span>Confirm new password</span><input name="confirmPassword" type="password" [(ngModel)]="passwordForm.confirmPassword" autocomplete="new-password" minlength="8" required></label>
+    </div>
+    <p class="form-error" *ngIf="passwordError" role="alert">{{ passwordError }}</p>
+    <div class="profile-footer"><p>Use at least 8 characters for a stronger password.</p><button class="button button-dark" type="submit" [disabled]="passwordBusy">{{ passwordBusy ? 'Updating…' : 'Update password' }} <span aria-hidden="true">↗</span></button></div>
+  </form>
+
+  <div class="account-shortcuts">
+    <a class="shortcut-card" routerLink="/bookings">
+      <span class="shortcut-symbol" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+      </span>
+      <span><strong>Your bookings</strong><small>See your current reservations</small></span>
+      <span class="shortcut-arrow">→</span>
+    </a>
+    <a class="shortcut-card" routerLink="/trains">
+      <span class="shortcut-symbol" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+      <span><strong>Find another train</strong><small>See what's available on your network</small></span>
+      <span class="shortcut-arrow">→</span>
+    </a>
+  </div>
+</main>

@@ -1,0 +1,5 @@
+<div class="toast" *ngIf="toast.notice() as notice" [class.toast-error]="notice.kind === 'error'" role="status">
+  <span class="toast-icon">{{ notice.kind === 'error' ? '!' : '✓' }}</span>
+  <span>{{ notice.text }}</span>
+  <button type="button" (click)="toast.dismiss()" aria-label="Dismiss message">×</button>
+</div>

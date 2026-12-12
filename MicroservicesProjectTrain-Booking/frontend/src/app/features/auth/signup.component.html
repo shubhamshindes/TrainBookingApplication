@@ -1,0 +1,24 @@
+<main class="auth-page page-width">
+  <section class="auth-page-card">
+    <div class="auth-page-art">
+      <span class="section-kicker">A SEAT AT THE WINDOW</span>
+      <h1>Let's get<br>you <em>moving.</em></h1>
+      <p>Create your account and keep your train journeys close at hand.</p>
+      <div class="auth-art-route"><span></span><i></i><span></span></div>
+      <small>GOOD THINGS START WITH A DEPARTURE.</small>
+    </div>
+    <div class="auth-page-form">
+      <span class="section-kicker">CREATE YOUR ACCOUNT</span>
+      <h2>Start the<br>good part.</h2>
+      <p class="auth-intro">A few details and the departure board is yours.</p>
+      <form class="auth-form" (ngSubmit)="submit()">
+        <label class="field"><span>Username</span><input name="signupUserName" [(ngModel)]="userName" autocomplete="username" minlength="3" required></label>
+        <label class="field"><span>Email address</span><input name="signupEmail" type="email" [(ngModel)]="email" autocomplete="email" required></label>
+        <label class="field"><span>Password</span><input name="signupPassword" type="password" [(ngModel)]="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+        <button class="button button-dark auth-submit" type="submit" [disabled]="busy">{{ busy ? 'Creating account…' : 'Create account' }} <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="auth-switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+    </div>
+  </section>
+</main>

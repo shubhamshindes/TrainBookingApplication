@@ -58,18 +58,37 @@ services:
     image: mysql:8.0
     container_name: irctc-mysql-local
     environment:
-      MYSQL_ROOT_PASSWORD: Boss@8055
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-Boss@8055}
     ports:
       - "3306:3306"
     volumes:
       - irctc-mysql-data:/var/lib/mysql
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pBoss@8055"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-Boss@8055}"]
       interval: 5s
       timeout: 5s
       retries: 20
     restart: unless-stopped
 
+  rag-db:
+    image: pgvector/pgvector:pg16
+    container_name: irctc-rag-db-local
+    environment:
+      POSTGRES_DB: rag_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${RAG_DB_PASSWORD:-postgres}
+    ports:
+      - "${RAG_DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - irctc-rag-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rag_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
   irctc-mysql-data:
+  irctc-rag-data:

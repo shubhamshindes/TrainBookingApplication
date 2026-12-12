@@ -143,6 +143,7 @@ java -jar notification-service/target/notification-service-0.0.1-SNAPSHOT.jar
 | **user-service** | http://localhost:8081 | User signup, login, profile management |
 | **train-service** | http://localhost:8082 | Train schedules & search |
 | **booking-service** | http://localhost:8083 | Handles ticket bookings |
+| **RAG vector database** | http://localhost:5432 | Local PostgreSQL/pgvector store for help documents |
 | **payment-service** | http://localhost:8084 | Processes transactions and issues events |
 | **notification-service**| http://localhost:8085 | Consumes Kafka events to send notifications |
 | **SonarQube Dashboard**| http://localhost:9000 | Code quality and code coverage dashboard |
@@ -160,6 +161,7 @@ java -jar notification-service/target/notification-service-0.0.1-SNAPSHOT.jar
 | `GET  /user/**` | user-service |
 | `GET  /trains/**` | train-service |
 | `GET  /bookings/**` | booking-service |
+| `POST /bookings/assistant/ask` | booking-service (authenticated help assistant) |
 
 ---
 
@@ -176,6 +178,35 @@ The application uses **MySQL 8** with decoupled databases for each microservice 
   - `booking_db` (for booking-service)
   - `payment_db` (for payment-service)
 - **Schema management**: Hibernate `ddl-auto=update` (tables created automatically on first run via `init.sql`)
+
+## RAG Help Assistant (Optional)
+
+The booking service includes an authenticated help endpoint that retrieves
+answers from Markdown files in `booking-service/src/main/resources/rag/`. The
+local infrastructure compose file starts a separate pgvector database for
+those document embeddings. The assistant is disabled unless `RAG_ENABLED=true`.
+It combines keyword and semantic search to find relevant help excerpts before
+asking Gemini to write a concise, grounded answer. The response budget is 768
+tokens; unavailable policies and information are not guessed.
+
+Before enabling it, replace the placeholder text in `booking-policies.md` and
+`faq.md` with approved help content. The assistant does not index live trains
+or send booking details to the language model. It uses Gemini 3.8 Flash for
+chat and Voyage AI for embeddings. For local use, copy `.env.example` to `.env`,
+fill in the Gemini and Voyage API keys, and set `RAG_ENABLED=true`. The local launcher reads
+`.env` and passes those settings to the Java service processes:
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and add the provider keys; then:
+.\start-local.ps1
+```
+
+The API is `POST http://localhost:8080/bookings/assistant/ask` with a JSON body
+such as `{"question":"How do I book a train?"}` and a valid user JWT. Responses
+include the answer and source filenames. The request limit is 2,000 characters.
+`.env` is excluded from Git. The sample database passwords are for local
+development; use managed secrets for deployed environments.
 
 ---
 

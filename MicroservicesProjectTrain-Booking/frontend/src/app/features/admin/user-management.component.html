@@ -1,0 +1,17 @@
+<section class="admin-panel users-panel">
+  <div class="admin-panel-heading"><div><span class="section-kicker">PASSENGER ACCOUNTS</span><h2>People <span class="admin-count">{{ users.length }}</span></h2></div><button class="quiet-button" type="button" (click)="load()">↻ Refresh</button></div>
+  <div class="table-wrap">
+    <table class="admin-table users-table">
+      <thead><tr><th>ACCOUNT</th><th>EMAIL</th><th>ROLE</th><th>OPERATIONS</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let user of users">
+          <td><label class="visually-hidden" [for]="'username-' + user.id">Username</label><input class="table-input" [id]="'username-' + user.id" [(ngModel)]="user.userName" [name]="'username-' + user.id"></td>
+          <td><label class="visually-hidden" [for]="'email-' + user.id">Email</label><input class="table-input" [id]="'email-' + user.id" type="email" [(ngModel)]="user.email" [name]="'email-' + user.id"></td>
+          <td><label class="visually-hidden" [for]="'role-' + user.id">Account role</label><select class="role-select" [id]="'role-' + user.id" [(ngModel)]="user.roles[0]" [name]="'role-' + user.id" [disabled]="user.id === auth.user()?.id"><option value="USER">USER</option><option value="ADMIN">ADMIN</option></select></td>
+          <td class="table-actions"><button class="table-action" type="button" (click)="save(user)">Save</button><button class="table-action danger-action" type="button" [disabled]="user.id === auth.user()?.id" (click)="remove(user)">Delete</button></td>
+        </tr>
+        <tr *ngIf="!users.length"><td colspan="4" class="table-empty">No user accounts found.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>

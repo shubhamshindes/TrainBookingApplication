@@ -93,6 +93,23 @@ services:
         condition: service_started
     restart: on-failure
 
+  rag-db:
+    image: pgvector/pgvector:pg16
+    container_name: rag-db
+    environment:
+      POSTGRES_DB: rag_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${RAG_DB_PASSWORD:-postgres}
+    ports:
+      - "${RAG_DB_HOST_PORT:-5432}:5432"
+    volumes:
+      - rag-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   booking-service:
     build:
       context: ./booking-service
@@ -100,6 +117,13 @@ services:
     ports:
       - "8083:8083"
     environment:
+      - RAG_DB_URL=jdbc:postgresql://rag-db:5432/rag_db?options=-c%20TimeZone%3DUTC
+      - RAG_DB_PASSWORD=${RAG_DB_PASSWORD:-postgres}
+      - JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:--Duser.timezone=UTC}
+      - RAG_ENABLED=${RAG_ENABLED:-false}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
+      - VOYAGE_API_KEY=${VOYAGE_API_KEY:-}
       - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/booking_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD before starting infrastructure}
@@ -108,6 +132,8 @@ services:
       - SPRING_APPLICATION_JSON={"eureka":{"client":{"service-url":{"defaultZone":"http://eureka-server:8761/eureka/"}},"instance":{"prefer-ip-address":true}}}
     depends_on:
       db:
+        condition: service_healthy
+      rag-db:
         condition: service_healthy
       eureka-server:
         condition: service_started
@@ -213,4 +239,5 @@ services:
 
 volumes:
   mysql-data:
+  rag-data:
   sonarqube-data:

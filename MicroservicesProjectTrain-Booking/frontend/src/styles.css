@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light;
+  --forest: #173e35;
+  --forest-deep: #102b24;
+  --forest-soft: #214e42;
+  --ink: #1e2f26;
+  --muted: #5f6d65;
+  --subtle: #7e8b83;
+  --lime: #c9e878;
+  --lime-hover: #d7f08f;
+  --bg: #f6f7f2;
+  --surface: #ffffff;
+  --surface-soft: #fbfcf9;
+  --surface-tint: #eef2e5;
+  --line: #e2e7dd;
+  --line-strong: #cfd7c8;
+  --shadow-sm: 0 2px 10px rgba(23, 62, 53, 0.05);
+  --shadow-md: 0 12px 32px rgba(23, 62, 53, 0.08);
+  --shadow-lg: 0 24px 60px rgba(16, 43, 36, 0.16);
+  --font-sans: 'Aptos', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--bg);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; background: var(--bg); scroll-behavior: smooth; }
+body { min-width: 320px; min-height: 100vh; margin: 0; line-height: 1.5; }
+rail-root { display: block; }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(147, 166, 83, 0.45);
+  outline-offset: 2px;
+}
+::selection { background: #d9e9ad; color: #19392e; }

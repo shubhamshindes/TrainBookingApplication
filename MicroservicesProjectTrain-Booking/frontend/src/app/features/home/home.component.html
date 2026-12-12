@@ -1,0 +1,72 @@
+<main class="page-width home-page">
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-spark">✳</span> YOUR NEXT JOURNEY STARTS HERE</div>
+      <h1>Make the journey<br>part of the <em>story.</em></h1>
+      <p>Search live routes, choose your seats, manage reservations, and ask our AI travel assistant anything in one clean workspace.</p>
+      <div class="hero-actions">
+        <a class="button button-lime" [routerLink]="auth.user() ? '/trains' : '/signup'">{{ auth.user() ? 'Find a train' : 'Start your journey' }} <span aria-hidden="true">↗</span></a>
+        <a class="hero-secondary-link" *ngIf="auth.user(); else guestSignIn" routerLink="/assistant">Ask AI travel help</a>
+        <ng-template #guestSignIn>
+          <a class="hero-secondary-link" routerLink="/login">Sign in to account</a>
+        </ng-template>
+      </div>
+    </div>
+    <div class="hero-scene" aria-hidden="true">
+      <div class="sun-disc"></div><div class="scene-label">A little room to roam</div>
+      <div class="route-card">
+        <div class="route-card-top"><span>EXPRESS ROUTE</span><span class="route-live"><i></i> LIVE SEATS</span></div>
+        <div class="route-stops">
+          <div class="stop"><span class="stop-pin"></span><span><small>FROM</small><strong>Origin</strong></span></div>
+          <span class="route-dash"></span>
+          <div class="stop"><span class="stop-pin stop-pin-end"></span><span><small>TO</small><strong>Destination</strong></span></div>
+        </div>
+        <div class="ticket-edge"></div>
+        <div class="route-card-foot"><span>INSTANT RESERVATION</span><span class="ticket-arrow">↗</span></div>
+      </div>
+      <div class="scene-line"></div><div class="scene-hill hill-one"></div><div class="scene-hill hill-two"></div>
+    </div>
+    <div class="hero-index"><span>01</span><i></i><span>THE OPEN TRACK</span></div>
+  </section>
+
+  <section class="home-live-strip" aria-label="Network summary">
+    <a class="live-stat" routerLink="/trains">
+      <span class="live-stat-value">{{ auth.user() ? trains.length : 'Live' }}</span>
+      <span>
+        <strong>{{ auth.user() ? 'Available routes' : 'Explore train routes' }}</strong>
+        <small>{{ auth.user() ? 'Across your active network' : 'Real-time seat availability' }}</small>
+      </span>
+      <span class="live-stat-arrow">→</span>
+    </a>
+    <a class="live-stat" [routerLink]="auth.user() ? '/bookings' : '/login'">
+      <span class="live-stat-value">{{ auth.user() ? bookingCount : '01' }}</span>
+      <span>
+        <strong>{{ auth.user() ? 'My reservations' : 'Passenger account' }}</strong>
+        <small>{{ auth.user() ? 'View bookings & ledger' : 'Sign in to book and manage' }}</small>
+      </span>
+      <span class="live-stat-arrow">→</span>
+    </a>
+    <a class="live-stat" [routerLink]="auth.isAdmin() ? '/admin/trains' : (auth.user() ? '/assistant' : '/signup')">
+      <span class="live-stat-value">{{ auth.isAdmin() ? 'Admin' : 'AI' }}</span>
+      <span>
+        <strong>{{ auth.isAdmin() ? 'Network workspace' : 'Travel help assistant' }}</strong>
+        <small>{{ auth.isAdmin() ? 'Manage trains & passengers' : 'RAG answers & live lookups' }}</small>
+      </span>
+      <span class="live-stat-arrow">→</span>
+    </a>
+  </section>
+
+  <section class="home-intro">
+    <div>
+      <span class="section-kicker">A BETTER KIND OF GETTING THERE</span>
+      <h2>Take the window seat.<br><em>We'll handle the rest.</em></h2>
+      <p>Search across your train network, reserve the seats you need, and find your trips again whenever you need them.</p>
+    </div>
+    <div class="welcome-steps">
+      <div class="step"><span class="step-number">01</span><div><strong>Find your route</strong><small>Search by the departure and arrival stations you know.</small></div><span class="step-arrow">↗</span></div>
+      <div class="step"><span class="step-number">02</span><div><strong>Choose your seats</strong><small>See live seat counts directly from the train service.</small></div><span class="step-arrow">↗</span></div>
+      <div class="step"><span class="step-number">03</span><div><strong>Get instant AI answers</strong><small>Check policies, live trains, or your bookings anytime.</small></div><span class="step-arrow">↗</span></div>
+    </div>
+  </section>
+  <div class="scope-note home-scope"><span class="scope-icon">i</span><span>Your current train service provides routes and seat counts. Travel dates and fares aren't available in the API yet.</span></div>
+</main>

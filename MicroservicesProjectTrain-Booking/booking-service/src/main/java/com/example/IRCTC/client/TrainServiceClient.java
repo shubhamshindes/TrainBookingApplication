@@ -1,6 +1,7 @@
 package com.example.IRCTC.client;
 
 import com.example.IRCTC.dto.TrainDto;
+import com.example.IRCTC.dto.TrainCatalogDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,12 @@ import java.util.Map;
  */
 @FeignClient(name = "TRAIN-SERVICE", fallback = TrainServiceClientFallback.class)
 public interface TrainServiceClient {
+
+    /** Fetch the current train catalogue, including live available-seat counts. */
+    @GetMapping("/trains/allTrains")
+    ResponseEntity<TrainCatalogDto> getAllTrains(
+            @RequestHeader("Authorization") String authorization
+    );
 
     /**
      * Fetch a single train by its ID.
