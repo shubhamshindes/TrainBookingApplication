@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Service
 public class BookingServiceImpl implements BookingService {
@@ -42,7 +44,7 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @SuppressWarnings("unchecked")
-    public String bookTrain(Long userId, Long trainId, int seatsBooked, String authorization,
+    public Bookings bookTrain(Long userId, Long trainId, int seatsBooked, String authorization,
                             String principalName, boolean admin) {
         logger.info("Booking request received: userId={}, trainId={}, seatsBooked={}", userId, trainId, seatsBooked);
         if (userId == null || userId <= 0 || trainId == null || trainId <= 0) {
@@ -82,6 +84,10 @@ public class BookingServiceImpl implements BookingService {
             throw new ResourceNotFoundException("Train not found via train-service with ID: " + trainId);
         }
         TrainDto trainDto = trainResponse.getBody();
+        BigDecimal farePerSeat = trainDto.getFarePerSeat();
+        if (farePerSeat == null || farePerSeat.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Fare is not configured for this train yet");
+        }
 
         // Upsert train locally in booking_db
         Train train = trainRepository.findById(trainId).orElseGet(() -> {
@@ -113,10 +119,14 @@ public class BookingServiceImpl implements BookingService {
         booking.setUser(user);
         booking.setTrain(train);
         booking.setSeatsBooked(seatsBooked);
-        bookingsRepository.save(booking);
+        booking.setFarePerSeat(farePerSeat.setScale(2, RoundingMode.HALF_UP));
+        booking.setTotalFare(farePerSeat.multiply(BigDecimal.valueOf(seatsBooked))
+                .setScale(2, RoundingMode.HALF_UP));
+        Bookings savedBooking = bookingsRepository.save(booking);
 
-        logger.info("Booking successful: User ID={}, Train ID={}, Seats Booked={}", userId, trainId, seatsBooked);
-        return "Booking successful!";
+        logger.info("Booking successful: User ID={}, Train ID={}, Seats Booked={}, Total Fare={}",
+                userId, trainId, seatsBooked, savedBooking.getTotalFare());
+        return savedBooking;
     }
 
     @Override

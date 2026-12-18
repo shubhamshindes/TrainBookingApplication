@@ -1,0 +1,28 @@
+<main class="auth-page page-width">
+  <section class="auth-page-card">
+    <div class="auth-page-art">
+      <span class="section-kicker">CONTROLLED ADMIN ACCESS</span>
+      <h1>Set up the<br>first admin.</h1>
+      <p>Initial administrator registration is available once and requires a setup key from the system operator.</p>
+      <div class="auth-art-route"><span></span><i></i><span></span></div>
+      <small>PUBLIC SIGNUPS NEVER RECEIVE ADMIN RIGHTS.</small>
+    </div>
+    <div class="auth-page-form">
+      <span class="section-kicker">INITIAL ADMINISTRATOR</span>
+      <h2>Create the<br>admin account.</h2>
+      <p class="auth-intro" *ngIf="loading">Checking whether initial setup is available…</p>
+      <p class="auth-intro" *ngIf="!loading && available">Create the first administrator using the one-time key configured by the system operator.</p>
+      <p class="auth-intro" *ngIf="!loading && !available">Initial setup is closed. Sign in with an existing administrator account.</p>
+      <form *ngIf="!loading && available" class="auth-form" (ngSubmit)="submit()">
+        <label class="field"><span>Administrator username</span><input name="adminUserName" [(ngModel)]="userName" autocomplete="username" minlength="3" required></label>
+        <label class="field"><span>Email address</span><input name="adminEmail" type="email" [(ngModel)]="email" autocomplete="email" required></label>
+        <label class="field"><span>Password · 12 characters minimum</span><input name="adminPassword" type="password" [(ngModel)]="password" autocomplete="new-password" minlength="12" required></label>
+        <label class="field"><span>One-time setup key</span><input name="adminBootstrapToken" type="password" [(ngModel)]="bootstrapToken" autocomplete="off" required></label>
+        <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+        <button class="button button-dark auth-submit" type="submit" [disabled]="busy">{{ busy ? 'Creating admin…' : 'Create first admin' }}</button>
+      </form>
+      <p class="form-error" *ngIf="error && (loading || !available)" role="alert">{{ error }}</p>
+      <p class="auth-switch"><a routerLink="/admin/login">Administrator sign in</a> · <a routerLink="/login">Passenger sign in</a></p>
+    </div>
+  </section>
+</main>

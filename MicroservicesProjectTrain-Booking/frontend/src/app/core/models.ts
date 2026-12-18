@@ -4,6 +4,7 @@ export interface Train {
   source: string;
   destination: string;
   availableSeats: number;
+  farePerSeat: number | null;
 }
 
 export interface User {
@@ -19,6 +20,8 @@ export interface Booking {
   trainName: string;
   username: string;
   seatsBooked: number;
+  farePerSeat?: number | null;
+  totalFare?: number | null;
 }
 
 export interface Transaction {

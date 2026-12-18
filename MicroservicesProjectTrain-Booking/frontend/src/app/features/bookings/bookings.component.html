@@ -55,6 +55,7 @@
       </div>
       <h2>{{ booking.trainName }}</h2>
       <div class="booking-route"><span>{{ routeFor(booking)?.source || 'Train #' + booking.trainId }}</span><i></i><span>{{ routeFor(booking)?.destination || 'Route details unavailable' }}</span></div>
+      <small class="booking-caption" *ngIf="booking.totalFare != null">{{ booking.farePerSeat | currency:'INR':'symbol':'1.2-2' }} per seat · Total {{ booking.totalFare | currency:'INR':'symbol':'1.2-2' }}</small>
       <small class="booking-caption">Train #{{ booking.trainId }} · Booked by {{ booking.username }}</small>
     </div>
 
@@ -69,8 +70,9 @@
       </ng-container>
       <ng-template #paymentForm>
         <span class="section-kicker">PAYMENT LEDGER</span>
-        <label class="amount-field"><span>Amount · INR</span><input type="number" min="1" step="0.01" [(ngModel)]="amounts[booking.bookingId]" [name]="'amount-' + booking.bookingId" placeholder="Enter amount"></label>
-        <button class="button button-dark payment-button" type="button" (click)="processPayment(booking)">Record payment <span aria-hidden="true">↗</span></button>
+        <label class="amount-field"><span>Fare due · INR</span><input type="number" [ngModel]="booking.totalFare" [name]="'amount-' + booking.bookingId" readonly></label>
+        <small *ngIf="!canPay(booking)">This older booking has no fare saved. Cancel and reserve again after the train fare is configured.</small>
+        <button class="button button-dark payment-button" type="button" [disabled]="!canPay(booking)" (click)="processPayment(booking)">Record payment <span aria-hidden="true">↗</span></button>
       </ng-template>
       <small class="sandbox-caption">Sandbox record only; the current service does not process card payments.</small>
       <button class="cancel-booking-button" type="button" [disabled]="cancellingId === booking.bookingId" (click)="cancel(booking)">

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.math.BigDecimal;
 
 @Service
 public class TrainServiceImpl implements TrainService {
@@ -28,6 +29,7 @@ public class TrainServiceImpl implements TrainService {
     @Override
     public Train addTrain(Train train) {
         logger.info("Adding a new train to the system...");
+        validateFare(train.getFarePerSeat());
         return trainRepository.save(train);
     }
 
@@ -81,10 +83,18 @@ public class TrainServiceImpl implements TrainService {
         if (updates.getAvailableSeats() < 0) {
             throw new IllegalArgumentException("Available seats cannot be negative");
         }
+        validateFare(updates.getFarePerSeat());
         train.setName(updates.getName().trim());
         train.setSource(updates.getSource().trim());
         train.setDestination(updates.getDestination().trim());
         train.setAvailableSeats(updates.getAvailableSeats());
+        train.setFarePerSeat(updates.getFarePerSeat());
         return trainRepository.save(train);
+    }
+
+    private static void validateFare(BigDecimal farePerSeat) {
+        if (farePerSeat == null || farePerSeat.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Fare per seat must be greater than zero");
+        }
     }
 }

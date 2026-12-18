@@ -15,6 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.IRCTC.entity.User;
 import com.example.IRCTC.dto.UserRequestDto;
+import com.example.IRCTC.dto.AdminBootstrapRequestDto;
+import com.example.IRCTC.dto.PasswordResetRequestDto;
+import com.example.IRCTC.dto.PasswordResetCompleteDto;
+import com.example.IRCTC.service.PasswordResetService;
+import com.example.IRCTC.service.EmailDeliveryUnavailableException;
 import com.example.IRCTC.service.UserService;
 import com.example.IRCTC.service.UserDetailsServiceImpl;
 import com.example.IRCTC.utils.JwtUtil;
@@ -38,11 +43,49 @@ public class PublicController {
     private UserService userService;
 
     @Autowired
+    private PasswordResetService passwordResetService;
+
+    @Autowired
     private JwtUtil jwtUtil;
 
     @GetMapping("/health-check")
     public String healthCheck() {
         return "Ok";
+    }
+
+    @GetMapping("/admin-bootstrap/status")
+    public ResponseEntity<Map<String, Boolean>> adminBootstrapStatus() {
+        return ResponseEntity.ok(Map.of("available", userService.isAdminBootstrapAvailable()));
+    }
+
+    @PostMapping("/admin-bootstrap")
+    public ResponseEntity<Map<String, Object>> bootstrapFirstAdmin(@RequestBody AdminBootstrapRequestDto request) {
+        if (request == null || request.getUserName() == null || request.getUserName().trim().length() < 3
+                || request.getEmail() == null || !request.getEmail().contains("@")
+                || request.getPassword() == null || request.getPassword().length() < 12
+                || request.getBootstrapToken() == null || request.getBootstrapToken().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Username, email, a 12-character password, and the setup key are required"));
+        }
+
+        User admin = new User();
+        admin.setUserName(request.getUserName().trim());
+        admin.setEmail(request.getEmail().trim());
+        admin.setPassword(request.getPassword());
+
+        try {
+            User savedAdmin = userService.createFirstAdmin(admin, request.getBootstrapToken());
+            return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                    "message", "Initial administrator account created",
+                    "userId", savedAdmin.getId()));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
+        } catch (IllegalStateException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
+        } catch (DataIntegrityViolationException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "message", "An administrator has already been created or the account details are already in use"));
+        }
     }
 
     @PostMapping("/signup")
@@ -80,6 +123,37 @@ public class PublicController {
         response.put("userId", savedUser.getId());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping("/password-reset/request")
+    public ResponseEntity<Map<String, String>> requestPasswordResetCode(
+            @RequestBody(required = false) PasswordResetRequestDto request) {
+        try {
+            String email = request == null ? null : request.getEmail();
+            return ResponseEntity.accepted().body(Map.of(
+                    "message", passwordResetService.requestCode(email)));
+        } catch (EmailDeliveryUnavailableException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                    "message", "Password reset email is temporarily unavailable. Please try again later."));
+        }
+    }
+
+    @PostMapping("/password-reset/complete")
+    public ResponseEntity<Map<String, String>> completePasswordReset(
+            @RequestBody(required = false) PasswordResetCompleteDto request) {
+        String email = request == null ? null : request.getEmail();
+        String code = request == null ? null : request.getCode();
+        String newPassword = request == null ? null : request.getNewPassword();
+        if (newPassword == null || newPassword.length() < 12 || newPassword.length() > 72
+                || newPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Choose a password between 12 and 72 characters."));
+        }
+        if (!passwordResetService.completeReset(email, code, newPassword)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "The verification code is invalid or expired. Request a new code and try again."));
+        }
+        return ResponseEntity.ok(Map.of("message", "Password updated. You can sign in with it now."));
     }
 
     @PostMapping("/login")

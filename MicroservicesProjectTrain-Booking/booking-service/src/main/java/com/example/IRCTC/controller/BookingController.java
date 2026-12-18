@@ -42,11 +42,16 @@ public class BookingController {
 
         boolean admin = authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
-        String result = bookingService.bookTrain(userId, trainId, seatsBooked, authorization,
+        Bookings booking = bookingService.bookTrain(userId, trainId, seatsBooked, authorization,
                 principal == null ? null : principal.getName(), admin);
         logger.info("Booking successful for userId={}, trainId={}", userId, trainId);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("message", result));
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "message", "Booking successful!",
+                "bookingId", booking.getId(),
+                "farePerSeat", booking.getFarePerSeat(),
+                "totalFare", booking.getTotalFare()
+        ));
     }
 
     @GetMapping("/user/{userId}")
@@ -70,6 +75,8 @@ public class BookingController {
             bookingData.put("trainName", booking.getTrain().getName());
             bookingData.put("username", booking.getUser().getUserName());
             bookingData.put("seatsBooked", booking.getSeatsBooked());
+            bookingData.put("farePerSeat", booking.getFarePerSeat());
+            bookingData.put("totalFare", booking.getTotalFare());
             bookingDetails.add(bookingData);
         }
 

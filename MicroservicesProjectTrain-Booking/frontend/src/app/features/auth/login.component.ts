@@ -20,16 +20,25 @@ export class LoginComponent {
   busy = false;
   error = '';
 
+  get adminPortal(): boolean {
+    return this.route.snapshot.data['adminPortal'] === true;
+  }
+
   submit(): void {
     this.error = '';
     this.busy = true;
     this.auth.login(this.userName.trim(), this.password).subscribe({
       next: () => {
         this.busy = false;
+        if (this.adminPortal && !this.auth.isAdmin()) {
+          this.auth.logout();
+          this.error = 'This account does not have administrator access.';
+          return;
+        }
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
         const destination = returnUrl?.startsWith('/') && !returnUrl.startsWith('//')
           ? returnUrl
-          : '/trains';
+          : this.adminPortal ? '/admin' : '/trains';
         void this.router.navigateByUrl(destination);
       },
       error: (error: unknown) => {

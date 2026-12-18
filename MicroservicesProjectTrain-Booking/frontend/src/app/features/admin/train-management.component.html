@@ -5,11 +5,13 @@
     <label class="field"><span>From</span><input name="newTrainSource" [(ngModel)]="newTrain.source" placeholder="Origin station" required></label>
     <label class="field"><span>To</span><input name="newTrainDestination" [(ngModel)]="newTrain.destination" placeholder="Destination station" required></label>
     <label class="field seats-admin-field"><span>Seats</span><input name="newTrainSeats" type="number" min="0" [(ngModel)]="newTrain.availableSeats" required></label>
+    <label class="field"><span>Fare per seat · ₹</span><input name="newTrainFare" type="number" min="0.01" step="0.01" [(ngModel)]="newTrain.farePerSeat" placeholder="e.g. 250" required></label>
     <button class="button button-dark add-train-button" type="submit" [disabled]="saving">{{ saving ? 'Adding…' : 'Add train' }} <span aria-hidden="true">＋</span></button>
   </form>
+  <p class="admin-hint">Fares are per seat. Starter route fares are sample values; update them here before using real prices.</p>
   <div class="table-wrap">
     <table class="admin-table">
-      <thead><tr><th>TRAIN</th><th>ROUTE</th><th>AVAILABLE</th><th>OPERATIONS</th></tr></thead>
+      <thead><tr><th>TRAIN</th><th>ROUTE</th><th>FARE / SEAT</th><th>AVAILABLE</th><th>OPERATIONS</th></tr></thead>
       <tbody>
         <tr *ngFor="let train of trains">
           <td>
@@ -18,6 +20,7 @@
           </td>
           <td *ngIf="editingId !== train.id">{{ train.source }} <span class="table-arrow">→</span> {{ train.destination }}</td>
           <td *ngIf="editingId === train.id"><input class="table-input" [(ngModel)]="train.source" [name]="'trainSource-' + train.id" placeholder="From"><span class="table-arrow">→</span><input class="table-input" [(ngModel)]="train.destination" [name]="'trainDestination-' + train.id" placeholder="To"></td>
+          <td><input *ngIf="editingId === train.id" class="table-input fare-table-input" type="number" min="0.01" step="0.01" [(ngModel)]="train.farePerSeat" [name]="'trainFare-' + train.id"><strong *ngIf="editingId !== train.id && train.farePerSeat != null">₹{{ train.farePerSeat | number:'1.2-2' }}</strong><small *ngIf="editingId !== train.id && train.farePerSeat == null">Not configured</small></td>
           <td><input *ngIf="editingId === train.id" class="table-input seat-table-input" type="number" min="0" [(ngModel)]="train.availableSeats" [name]="'trainSeats-' + train.id"><span *ngIf="editingId !== train.id" class="seat-pill">{{ train.availableSeats }} seats</span></td>
           <td class="table-actions">
             <button *ngIf="editingId !== train.id" class="table-action" type="button" (click)="beginEdit(train)">Edit</button>
@@ -27,7 +30,7 @@
             <button *ngIf="editingId !== train.id" class="table-action danger-action" type="button" (click)="removeTrain(train)">Remove train</button>
           </td>
         </tr>
-        <tr *ngIf="!trains.length"><td colspan="4" class="table-empty">No trains found. Add one above to get started.</td></tr>
+        <tr *ngIf="!trains.length"><td colspan="5" class="table-empty">No trains found. Add one above to get started.</td></tr>
       </tbody>
     </table>
   </div>

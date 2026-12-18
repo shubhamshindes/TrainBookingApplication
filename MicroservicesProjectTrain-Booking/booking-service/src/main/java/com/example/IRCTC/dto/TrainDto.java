@@ -1,6 +1,7 @@
 package com.example.IRCTC.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import java.math.BigDecimal;
 
 /**
  * DTO representing train data returned by the train-service via Feign.
@@ -14,6 +15,7 @@ public class TrainDto {
     private String destination;
     private int totalSeats;
     private int availableSeats;
+    private BigDecimal farePerSeat;
 
     public TrainDto() {}
 
@@ -34,4 +36,7 @@ public class TrainDto {
 
     public int getAvailableSeats() { return availableSeats; }
     public void setAvailableSeats(int availableSeats) { this.availableSeats = availableSeats; }
+
+    public BigDecimal getFarePerSeat() { return farePerSeat; }
+    public void setFarePerSeat(BigDecimal farePerSeat) { this.farePerSeat = farePerSeat; }
 }

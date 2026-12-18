@@ -14,8 +14,9 @@ public interface UserService {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
     User saveNewUser(User user);
+    boolean isAdminBootstrapAvailable();
+    User createFirstAdmin(User user, String bootstrapToken);
     boolean deleteUserById(Long id);
     String updateUser(Long id, Map<String, Object> updates);
-    boolean resetPasswordByEmail(String email, String newPassword);
     boolean changePassword(String userName, String currentPassword, String newPassword);
 }

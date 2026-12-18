@@ -13,7 +13,16 @@ export class AuthApiService {
   register(userName: string, email: string, password: string): Observable<unknown> {
     return this.http.post(API + '/public/signup', { userName, email, password });
   }
-  resetPassword(email: string, newPassword: string): Observable<unknown> {
-    return this.http.post(API + '/public/forgot-password', { email, newPassword });
+  getAdminBootstrapStatus(): Observable<{ available: boolean }> {
+    return this.http.get<{ available: boolean }>(API + '/public/admin-bootstrap/status');
+  }
+  bootstrapFirstAdmin(userName: string, email: string, password: string, bootstrapToken: string): Observable<unknown> {
+    return this.http.post(API + '/public/admin-bootstrap', { userName, email, password, bootstrapToken });
+  }
+  requestPasswordResetCode(email: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(API + '/public/password-reset/request', { email });
+  }
+  completePasswordReset(email: string, code: string, newPassword: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(API + '/public/password-reset/complete', { email, code, newPassword });
   }
 }

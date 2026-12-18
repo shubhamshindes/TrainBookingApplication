@@ -26,13 +26,16 @@ export class TrainSearchComponent implements OnInit {
   seatCounts: Record<number, number> = {};
   loading = false;
   busyTrainId: number | null = null;
-  sortBy: 'AVAILABILITY' | 'NAME' | 'ROUTE' = 'AVAILABILITY';
+  sortBy: 'AVAILABILITY' | 'NAME' | 'ROUTE' | 'FARE' = 'AVAILABILITY';
 
   get sortedResults(): Train[] {
     return [...this.results].sort((a, b) => {
       if (this.sortBy === 'NAME') return a.name.localeCompare(b.name);
       if (this.sortBy === 'ROUTE') {
         return (a.source + a.destination).localeCompare(b.source + b.destination);
+      }
+      if (this.sortBy === 'FARE') {
+        return (a.farePerSeat ?? Number.POSITIVE_INFINITY) - (b.farePerSeat ?? Number.POSITIVE_INFINITY);
       }
       return b.availableSeats - a.availableSeats;
     });
@@ -63,6 +66,17 @@ export class TrainSearchComponent implements OnInit {
     return this.seatCounts[train.id] ?? 1;
   }
 
+  totalFareFor(train: Train): number | null {
+    if (train.farePerSeat == null || !Number.isFinite(train.farePerSeat) || train.farePerSeat <= 0) {
+      return null;
+    }
+    const seats = Math.floor(Number(this.seatsFor(train)));
+    if (!Number.isFinite(seats) || seats < 1) {
+      return null;
+    }
+    return Math.round(train.farePerSeat * seats * 100) / 100;
+  }
+
   search(): void {
     this.loadTrains();
   }
@@ -81,8 +95,10 @@ export class TrainSearchComponent implements OnInit {
 
   refreshAvailability(train: Train): void {
     this.trainsApi.getAvailability(train.id).subscribe({
-      next: ({ availableSeats }) => {
-        this.trains = this.trains.map((item) => item.id === train.id ? { ...item, availableSeats } : item);
+      next: ({ availableSeats, farePerSeat }) => {
+        this.trains = this.trains.map((item) => item.id === train.id
+          ? { ...item, availableSeats, farePerSeat }
+          : item);
       },
       error: (error: unknown) => this.toast.error(apiError(error, 'Availability could not be refreshed.'))
     });
@@ -99,11 +115,16 @@ export class TrainSearchComponent implements OnInit {
       this.toast.error('Choose a seat count within the available seats.');
       return;
     }
+    if (this.totalFareFor(train) == null) {
+      this.toast.error('A fare has not been configured for this train yet.');
+      return;
+    }
     this.busyTrainId = train.id;
     this.bookingApi.create(user.id, train.id, seats).subscribe({
       next: (response) => {
         this.busyTrainId = null;
-        this.toast.success(response?.message || 'Your seats are reserved.');
+        this.toast.success((response?.message || 'Your seats are reserved.')
+          + ' Total fare: ₹' + Number(response?.totalFare).toFixed(2) + '.');
         this.loadTrains();
       },
       error: (error: unknown) => {

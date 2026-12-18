@@ -152,12 +152,42 @@ java -jar notification-service/target/notification-service-0.0.1-SNAPSHOT.jar
 | **Zipkin** | http://localhost:9411 | Distributed tracing UI |
 | **Booking Swagger UI** | http://localhost:8083/swagger-ui/index.html | OpenAPI docs |
 
+### Administrator access
+
+Passenger registration always creates a `USER` account. Administrators sign in
+through `http://localhost:4200/admin/login` (or `/admin/login` on the deployed
+frontend). The initial administrator is provisioned once at
+`/admin/setup` using an `ADMIN_BOOTSTRAP_TOKEN` of at least 32 characters,
+supplied by the operator through the environment or `.env`; the token is never
+stored in the account.
+Set the same value in the user-service environment, restart user-service, and
+complete setup. The setup endpoint closes after the first administrator exists.
+Afterward, existing administrators can grant or remove admin access in the
+admin Users screen. Keep the bootstrap token secret and unset it after setup.
+
+### Password recovery by email OTP
+
+Configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and
+`MAIL_FROM` in the local `.env` or deployment environment. The user service
+requires a working SMTP account to send reset codes. Recovery codes expire after
+10 minutes, can be requested once per minute per account, and allow at most five
+verification attempts. The request response is the same whether or not an email
+matches an account. Restart the user service after changing mail settings.
+
+The frontend flow is available from **Forgot password?** on the sign-in page.
+It requests an email code, then verifies that code before saving a new password.
+Passwords must be 12–72 characters. SMS/mobile OTP is not configured.
+
 ### API Routes (via Gateway :8080)
 
 | Path | Routed to |
 |---|---|
 | `POST /public/register` | user-service |
 | `POST /public/login` | user-service |
+| `GET /public/admin-bootstrap/status` | user-service |
+| `POST /public/admin-bootstrap` | one-time initial administrator setup |
+| `POST /public/password-reset/request` | send a password reset email OTP |
+| `POST /public/password-reset/complete` | verify OTP and update password |
 | `GET  /user/**` | user-service |
 | `GET  /trains/**` | train-service |
 | `GET  /bookings/**` | booking-service |

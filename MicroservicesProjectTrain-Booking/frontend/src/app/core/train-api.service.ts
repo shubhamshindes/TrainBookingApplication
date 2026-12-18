@@ -11,8 +11,8 @@ export class TrainApiService {
   getAll(): Observable<TrainListResponse | Train[] | null> {
     return this.http.get<TrainListResponse | Train[] | null>(API + '/trains/allTrains');
   }
-  getAvailability(trainId: number): Observable<{ trainName: string; availableSeats: number }> {
-    return this.http.get<{ trainName: string; availableSeats: number }>(
+  getAvailability(trainId: number): Observable<{ trainName: string; availableSeats: number; farePerSeat: number | null }> {
+    return this.http.get<{ trainName: string; availableSeats: number; farePerSeat: number | null }>(
       API + '/trains/' + trainId + '/available-seats'
     );
   }

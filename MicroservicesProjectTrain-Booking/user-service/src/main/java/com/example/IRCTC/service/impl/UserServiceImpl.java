@@ -1,28 +1,42 @@
 package com.example.IRCTC.service.impl;
 
 import com.example.IRCTC.entity.User;
+import com.example.IRCTC.entity.AdminBootstrapMarker;
 import com.example.IRCTC.enums.Role;
 import com.example.IRCTC.exceptions.UserNotFoundException;
+import com.example.IRCTC.repository.AdminBootstrapRepository;
 import com.example.IRCTC.repository.UserRepository;
 import com.example.IRCTC.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 @Service
 public class UserServiceImpl implements UserService {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private AdminBootstrapRepository adminBootstrapRepository;
+
+    @Value("${app.security.admin-bootstrap-token:}")
+    private String adminBootstrapToken;
+
+    private static final String INITIAL_ADMIN_MARKER = "initial-admin-created";
 
     private static final Logger logger = LoggerFactory.getLogger(UserServiceImpl.class);
     private static final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -79,6 +93,44 @@ public class UserServiceImpl implements UserService {
         User savedUser = userRepository.save(user);
         logger.info("User saved successfully: {}", user.getUserName());
         return savedUser;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isAdminBootstrapAvailable() {
+        return hasStrongAdminBootstrapToken()
+                && !adminBootstrapRepository.existsById(INITIAL_ADMIN_MARKER)
+                && !userRepository.existsByRolesContaining(Role.ADMIN);
+    }
+
+    @Override
+    @Transactional
+    public User createFirstAdmin(User user, String providedToken) {
+        if (!hasStrongAdminBootstrapToken()) {
+            throw new IllegalStateException("Set an administrator setup key of at least 32 characters to enable setup");
+        }
+        if (providedToken == null || !MessageDigest.isEqual(
+                adminBootstrapToken.getBytes(StandardCharsets.UTF_8),
+                providedToken.getBytes(StandardCharsets.UTF_8))) {
+            throw new IllegalArgumentException("The administrator setup key is invalid");
+        }
+        if (adminBootstrapRepository.existsById(INITIAL_ADMIN_MARKER)
+                || userRepository.existsByRolesContaining(Role.ADMIN)) {
+            throw new IllegalStateException("Initial administrator setup is already complete");
+        }
+
+        // The unique marker is inserted in this transaction so concurrent setup requests
+        // cannot create multiple first administrators.
+        adminBootstrapRepository.saveAndFlush(new AdminBootstrapMarker(INITIAL_ADMIN_MARKER));
+        user.setUserName(user.getUserName().trim().toLowerCase(Locale.ROOT));
+        user.setEmail(user.getEmail().trim());
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRoles(List.of(Role.ADMIN));
+        return userRepository.saveAndFlush(user);
+    }
+
+    private boolean hasStrongAdminBootstrapToken() {
+        return adminBootstrapToken != null && adminBootstrapToken.length() >= 32;
     }
 
     @Override
@@ -153,26 +205,6 @@ public class UserServiceImpl implements UserService {
         userRepository.save(userInDb);
         logger.info("User with ID {} updated successfully", id);
         return "User updated successfully";
-    }
-
-    @Override
-    public boolean resetPasswordByEmail(String email, String newPassword) {
-        if (email == null || email.isBlank() || newPassword == null || newPassword.isBlank()) {
-            logger.warn("Password reset rejected: email or new password is blank");
-            return false;
-        }
-
-        Optional<User> optionalUser = userRepository.findByEmail(email);
-        if (optionalUser.isEmpty()) {
-            logger.warn("Password reset failed: no user found for email {}", email);
-            return false;
-        }
-
-        User user = optionalUser.get();
-        user.setPassword(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
-        logger.info("Password reset successful for email {}", email);
-        return true;
     }
 
     @Override

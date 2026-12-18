@@ -474,6 +474,14 @@
 .route-train svg { width: 15px; height: 15px; display: block; }
 .route-line-caption { margin-top: 8px; color: var(--subtle); font-size: 10px; font-weight: 700; letter-spacing: .8px; }
 
+.fare-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 2px 0 12px; padding: 10px 12px; border: 1px solid #e4e9da; border-radius: 8px; background: #f8faf4; }
+.fare-summary > div { display: flex; flex-direction: column; gap: 2px; }
+.fare-summary small { color: var(--subtle); font-size: 9.5px; font-weight: 700; letter-spacing: .6px; }
+.fare-summary strong { color: var(--forest); font-size: 15px; font-weight: 800; }
+.fare-summary span { color: var(--muted); font-size: 11.5px; }
+.fare-total { text-align: right; }
+.fare-total strong { font-size: 17px; }
+
 .train-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid #eef1ec; }
 .seats-indicator {
   display: inline-flex;
@@ -668,9 +676,10 @@
 .admin-panel-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .admin-panel-heading h2 { display: flex; align-items: center; gap: 9px; margin: 4px 0 0; color: var(--ink); font-size: 19px; letter-spacing: -.3px; }
 .admin-count { padding: 2px 8px; border-radius: 20px; background: var(--surface-tint); color: #4f6439; font-size: 11.5px; font-weight: 700; }
-.add-train-form { display: grid; grid-template-columns: 1.15fr 1fr 1fr .55fr auto; align-items: end; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
+.add-train-form { display: grid; grid-template-columns: 1.15fr 1fr 1fr .45fr .7fr auto; align-items: end; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
 .add-train-form .field { font-size: 11.5px; }
 .add-train-form .field input { height: 37px; font-size: 13px; }
+.admin-hint { margin: 8px 2px 0; color: var(--subtle); font-size: 11.5px; }
 .add-train-button { min-height: 37px; padding: 0 14px; font-size: 12.5px; }
 .table-wrap { overflow-x: auto; margin-top: 14px; }
 .admin-table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -808,6 +817,7 @@
 .password-card { margin-top: 14px; }
 .password-card h2 { margin: 4px 0 0; color: var(--ink); font-size: 19px; }
 .seat-table-input { max-width: 88px; }
+.fare-table-input { max-width: 112px; }
 
 @media (max-width: 1020px) {
   .hero { padding: 30px 30px 34px; }

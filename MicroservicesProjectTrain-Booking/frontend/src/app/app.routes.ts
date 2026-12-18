@@ -7,9 +7,11 @@ export const appRoutes: Routes = [
   { path: 'bookings', canActivate: [authGuard], loadComponent: () => import('./features/bookings/bookings.component').then((module) => module.BookingsComponent), title: 'My bookings — Trackline' },
   { path: 'assistant', canActivate: [authGuard], loadComponent: () => import('./features/assistant/assistant.component').then((module) => module.AssistantComponent), title: 'Travel help — Trackline' },
   { path: 'account', canActivate: [authGuard], loadComponent: () => import('./features/account/account.component').then((module) => module.AccountComponent), title: 'Your account — Trackline' },
+  { path: 'admin/login', data: { adminPortal: true }, loadComponent: () => import('./features/auth/login.component').then((module) => module.LoginComponent), title: 'Administrator sign in — Trackline' },
+  { path: 'admin/setup', loadComponent: () => import('./features/auth/admin-setup.component').then((module) => module.AdminSetupComponent), title: 'Initial administrator setup — Trackline' },
   {
     path: 'admin',
-    canActivate: [authGuard, adminGuard],
+    canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/admin.component').then((module) => module.AdminComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'trains' },

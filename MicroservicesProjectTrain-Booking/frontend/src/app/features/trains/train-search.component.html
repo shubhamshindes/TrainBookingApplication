@@ -44,7 +44,7 @@
     </form>
   </section>
 
-  <div class="scope-note"><span class="scope-icon">i</span><span>Routes and seats come live from the train service. Travel dates and fares are not provided by the current API.</span></div>
+  <div class="scope-note"><span class="scope-icon">i</span><span>Routes, seats, and per-seat fares update from the train service. Starter fares are samples; administrators can set the prices used by the app.</span></div>
 
   <section class="search-content">
     <div class="results-board">
@@ -58,6 +58,7 @@
             <span>Sort by</span>
             <select [(ngModel)]="sortBy" name="sortBy">
               <option value="AVAILABILITY">Seats available</option>
+              <option value="FARE">Fare · low to high</option>
               <option value="NAME">Train name</option>
               <option value="ROUTE">Route</option>
             </select>
@@ -84,7 +85,7 @@
             </span>
             <div><h3>{{ train.name }}</h3><span>Train #{{ train.id }}</span></div>
           </div>
-          <button class="availability-refresh" type="button" (click)="refreshAvailability(train)" aria-label="Refresh seat availability">↻ <span>Refresh seats</span></button>
+          <button class="availability-refresh" type="button" (click)="refreshAvailability(train)" aria-label="Refresh fare and seat availability">↻ <span>Refresh fare &amp; seats</span></button>
         </div>
         <div class="train-route">
           <div class="train-stop"><span class="station-time">{{ train.source.substring(0, 3).toUpperCase() }}</span><strong>{{ train.source }}</strong><small>Departure station</small></div>
@@ -96,6 +97,10 @@
             <span class="route-line-caption">DIRECT ROUTE</span>
           </div>
           <div class="train-stop destination-stop"><span class="station-time">{{ train.destination.substring(0, 3).toUpperCase() }}</span><strong>{{ train.destination }}</strong><small>Arrival station</small></div>
+        </div>
+        <div class="fare-summary">
+          <div><small>FARE PER SEAT</small><strong *ngIf="train.farePerSeat != null">{{ train.farePerSeat | currency:'INR':'symbol':'1.2-2' }}</strong><span *ngIf="train.farePerSeat == null">Not configured</span></div>
+          <div class="fare-total"><small>TOTAL · {{ seatsFor(train) }} {{ seatsFor(train) === 1 ? 'seat' : 'seats' }}</small><strong *ngIf="totalFareFor(train) as total">{{ total | currency:'INR':'symbol':'1.2-2' }}</strong><span *ngIf="totalFareFor(train) == null">Ask an administrator to set this train's fare</span></div>
         </div>
         <div class="train-card-foot">
           <div class="seats-indicator" [class.seats-low]="train.availableSeats > 0 && train.availableSeats <= 10" [class.seats-out]="train.availableSeats < 1">
@@ -109,8 +114,8 @@
               <span>Seats</span>
               <input type="number" [ngModel]="seatsFor(train)" (ngModelChange)="seatCounts[train.id] = $event" [name]="'seats-' + train.id" min="1" [max]="train.availableSeats" [disabled]="train.availableSeats < 1" aria-label="Number of seats to book">
             </label>
-            <button class="button button-dark book-button" type="button" [disabled]="busyTrainId === train.id || train.availableSeats < 1" (click)="book(train)">
-              {{ train.availableSeats ? 'Book seats' : 'Fully booked' }} <span aria-hidden="true">↗</span>
+            <button class="button button-dark book-button" type="button" [disabled]="busyTrainId === train.id || train.availableSeats < 1 || totalFareFor(train) == null" (click)="book(train)">
+              {{ train.availableSeats < 1 ? 'Fully booked' : (totalFareFor(train) == null ? 'Fare unavailable' : 'Book seats') }} <span aria-hidden="true">↗</span>
             </button>
           </div>
         </div>
@@ -121,7 +126,7 @@
       <div class="aside-card journey-aside">
         <div class="aside-card-top"><span class="section-kicker">AI TRAVEL HELP</span><span class="aside-spark">✳</span></div>
         <h3>Questions about<br><em>your trip?</em></h3>
-        <p>Ask our RAG assistant about routes, seat counts, cancellations, or sandbox payments.</p>
+        <p>Ask our assistant about routes, live fares, seat counts, cancellations, or sandbox payments.</p>
         <a class="aside-cta" routerLink="/assistant">Open AI assistant <span aria-hidden="true">↗</span></a>
         <div class="aside-route"><span>ORIGIN</span><i></i><span>DEST</span></div>
         <div class="aside-bottom"><span>TRACKLINE AI</span><span>LIVE</span></div>

@@ -46,8 +46,12 @@ export class AuthService {
     );
   }
 
-  resetPassword(email: string, newPassword: string): Observable<unknown> {
-    return this.authApi.resetPassword(email, newPassword);
+  requestPasswordResetCode(email: string): Observable<{ message: string }> {
+    return this.authApi.requestPasswordResetCode(email);
+  }
+
+  completePasswordReset(email: string, code: string, newPassword: string): Observable<{ message: string }> {
+    return this.authApi.completePasswordReset(email, code, newPassword);
   }
 
   ensureSession(): Observable<boolean> {

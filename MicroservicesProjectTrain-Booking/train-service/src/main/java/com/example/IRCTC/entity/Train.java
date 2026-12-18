@@ -6,6 +6,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Column;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "trains")
@@ -21,6 +22,9 @@ public class Train {
     @Column(name = "available_seats")
     private int availableSeats;
 
+    @Column(name = "fare_per_seat", precision = 10, scale = 2)
+    private BigDecimal farePerSeat;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }
@@ -31,4 +35,6 @@ public class Train {
     public void setDestination(String destination) { this.destination = destination; }
     public int getAvailableSeats() { return availableSeats; }
     public void setAvailableSeats(int availableSeats) { this.availableSeats = availableSeats; }
+    public BigDecimal getFarePerSeat() { return farePerSeat; }
+    public void setFarePerSeat(BigDecimal farePerSeat) { this.farePerSeat = farePerSeat; }
 }

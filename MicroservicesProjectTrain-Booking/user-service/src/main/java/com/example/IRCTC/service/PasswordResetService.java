@@ -1,0 +1,154 @@
+package com.example.IRCTC.service;
+
+import com.example.IRCTC.entity.PasswordResetChallenge;
+import com.example.IRCTC.entity.User;
+import com.example.IRCTC.repository.PasswordResetChallengeRepository;
+import com.example.IRCTC.repository.UserRepository;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+@Service
+public class PasswordResetService {
+    private static final Logger logger = LoggerFactory.getLogger(PasswordResetService.class);
+    private static final Duration CODE_LIFETIME = Duration.ofMinutes(10);
+    private static final Duration RESEND_COOLDOWN = Duration.ofSeconds(60);
+    private static final int MAX_ATTEMPTS = 5;
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String GENERIC_REQUEST_MESSAGE =
+            "If an account matches that email, we will send a verification code.";
+
+    private final UserRepository userRepository;
+    private final PasswordResetChallengeRepository challengeRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JavaMailSender mailSender;
+    private final String mailHost;
+    private final String mailFrom;
+
+    public PasswordResetService(
+            UserRepository userRepository,
+            PasswordResetChallengeRepository challengeRepository,
+            PasswordEncoder passwordEncoder,
+            JavaMailSender mailSender,
+            @Value("${spring.mail.host:}") String mailHost,
+            @Value("${app.mail.from:}") String mailFrom) {
+        this.userRepository = userRepository;
+        this.challengeRepository = challengeRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.mailSender = mailSender;
+        this.mailHost = mailHost;
+        this.mailFrom = mailFrom;
+    }
+
+    @Transactional
+    public String requestCode(String suppliedEmail) {
+        if (!StringUtils.hasText(mailHost) || !StringUtils.hasText(mailFrom)) {
+            throw new EmailDeliveryUnavailableException("Password reset email is not configured");
+        }
+
+        String email = normalizeEmail(suppliedEmail);
+        if (email == null) {
+            return GENERIC_REQUEST_MESSAGE;
+        }
+
+        Instant now = Instant.now();
+        PasswordResetChallenge challenge = challengeRepository.findByEmailForUpdate(email).orElse(null);
+        if (challenge != null && challenge.getRequestedAt().plus(RESEND_COOLDOWN).isAfter(now)) {
+            return GENERIC_REQUEST_MESSAGE;
+        }
+
+        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (user == null) {
+            return GENERIC_REQUEST_MESSAGE;
+        }
+
+        String code = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
+        if (challenge == null) {
+            challenge = new PasswordResetChallenge();
+            challenge.setEmail(email);
+        }
+        challenge.setCodeHash(passwordEncoder.encode(code));
+        challenge.setRequestedAt(now);
+        challenge.setExpiresAt(now.plus(CODE_LIFETIME));
+        challenge.setAttempts(0);
+        challengeRepository.save(challenge);
+
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(mailFrom);
+        message.setTo(user.getEmail());
+        message.setSubject("Your Trackline password reset code");
+        message.setText("Your password reset code is " + code + ". It expires in 10 minutes. "
+                + "If you did not request this code, you can ignore this email.");
+        try {
+            mailSender.send(message);
+        } catch (MailException exception) {
+            logger.warn("Password reset email delivery failed for an account");
+            throw new EmailDeliveryUnavailableException("Password reset email delivery failed", exception);
+        }
+        return GENERIC_REQUEST_MESSAGE;
+    }
+
+    @Transactional
+    public boolean completeReset(String suppliedEmail, String code, String newPassword) {
+        String email = normalizeEmail(suppliedEmail);
+        if (email == null || code == null || !code.matches("\\d{6}") || !isValidPassword(newPassword)) {
+            return false;
+        }
+
+        PasswordResetChallenge challenge = challengeRepository.findByEmailForUpdate(email).orElse(null);
+        if (challenge == null) {
+            return false;
+        }
+        Instant now = Instant.now();
+        if (!challenge.getExpiresAt().isAfter(now) || challenge.getAttempts() >= MAX_ATTEMPTS) {
+            challengeRepository.delete(challenge);
+            return false;
+        }
+        if (!passwordEncoder.matches(code, challenge.getCodeHash())) {
+            challenge.setAttempts(challenge.getAttempts() + 1);
+            if (challenge.getAttempts() >= MAX_ATTEMPTS) {
+                challengeRepository.delete(challenge);
+            } else {
+                challengeRepository.save(challenge);
+            }
+            return false;
+        }
+
+        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (user == null) {
+            challengeRepository.delete(challenge);
+            return false;
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        challengeRepository.delete(challenge);
+        return true;
+    }
+
+    private static String normalizeEmail(String email) {
+        if (!StringUtils.hasText(email)) {
+            return null;
+        }
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        return normalized.length() <= 254 && normalized.contains("@") ? normalized : null;
+    }
+
+    private static boolean isValidPassword(String password) {
+        if (password == null || password.length() < 12 || password.length() > 72) {
+            return false;
+        }
+        return password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72;
+    }
+}

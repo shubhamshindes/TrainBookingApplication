@@ -15,10 +15,13 @@ export class UserApiService {
     return this.http.get<User[] | null>(API + '/user/getAllUsers');
   }
   update(userId: number, updates: Partial<User>): Observable<unknown> {
-    return this.http.put(API + '/user/update/' + userId, updates);
+    // The user-service returns a plain-text success message for updates.
+    // Ask HttpClient for text so a successful HTTP 200 is not treated as a JSON parse error.
+    return this.http.put(API + '/user/update/' + userId, updates, { responseType: 'text' });
   }
   delete(userId: number): Observable<unknown> {
-    return this.http.delete(API + '/user/deleteUserById/' + userId);
+    // deleteUserById also returns a plain-text success message.
+    return this.http.delete(API + '/user/deleteUserById/' + userId, { responseType: 'text' });
   }
   changePassword(currentPassword: string, newPassword: string): Observable<unknown> {
     return this.http.put(API + '/user/change-password', { currentPassword, newPassword });

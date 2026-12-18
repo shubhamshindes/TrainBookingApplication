@@ -8,8 +8,18 @@ const API = '/api';
 @Injectable({ providedIn: 'root' })
 export class BookingApiService {
   private readonly http = inject(HttpClient);
-  create(userId: number, trainId: number, seatsBooked: number): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(API + '/bookings/book', { userId, trainId, seatsBooked });
+  create(userId: number, trainId: number, seatsBooked: number): Observable<{
+    message: string;
+    bookingId: number;
+    farePerSeat: number;
+    totalFare: number;
+  }> {
+    return this.http.post<{
+      message: string;
+      bookingId: number;
+      farePerSeat: number;
+      totalFare: number;
+    }>(API + '/bookings/book', { userId, trainId, seatsBooked });
   }
   getForUser(userId: number): Observable<BookingListResponse> {
     return this.http.get<BookingListResponse>(API + '/bookings/user/' + userId);

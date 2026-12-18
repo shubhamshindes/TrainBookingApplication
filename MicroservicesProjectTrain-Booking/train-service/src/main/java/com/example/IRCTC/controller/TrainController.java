@@ -82,10 +82,11 @@ public class TrainController {
         Train train = trainService.getTrainById(trainId);
         logger.info("Train details - ID={}, Name={}, AvailableSeats={}", trainId, train.getName(), train.getAvailableSeats());
 
-        return ResponseEntity.ok(Map.of(
-                "trainName", train.getName(),
-                "availableSeats", train.getAvailableSeats()
-        ));
+        Map<String, Object> details = new HashMap<>();
+        details.put("trainName", train.getName());
+        details.put("availableSeats", train.getAvailableSeats());
+        details.put("farePerSeat", train.getFarePerSeat());
+        return ResponseEntity.ok(details);
     }
 
     /**

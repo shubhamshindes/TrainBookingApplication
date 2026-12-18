@@ -1,16 +1,19 @@
 <main class="auth-page page-width">
   <section class="auth-page-card">
     <div class="auth-page-art">
-      <span class="section-kicker">WELCOME BACK</span>
-      <h1>Your next trip<br>is waiting.</h1>
-      <p>Come back to your routes, reservations, and a little more room for the journey.</p>
+      <span class="section-kicker">{{ adminPortal ? 'ADMINISTRATOR PORTAL' : 'WELCOME BACK' }}</span>
+      <h1 *ngIf="adminPortal">Secure<br>administrator<br>sign in.</h1>
+      <h1 *ngIf="!adminPortal">Your next trip<br>is waiting.</h1>
+      <p *ngIf="adminPortal">Use your provisioned administrator account to manage the train network and users.</p>
+      <p *ngIf="!adminPortal">Come back to your routes, reservations, and a little more room for the journey.</p>
       <div class="auth-art-route"><span></span><i></i><span></span></div>
       <small>EVERY GOOD STORY HAS A FIRST STOP.</small>
     </div>
     <div class="auth-page-form">
-      <span class="section-kicker">SIGN IN TO TRACKLINE</span>
-      <h2>Good to have<br>you back.</h2>
-      <p class="auth-intro">Use the username and password on your account.</p>
+      <span class="section-kicker">{{ adminPortal ? 'ADMINISTRATOR SIGN IN' : 'SIGN IN TO TRACKLINE' }}</span>
+      <h2 *ngIf="adminPortal">Admin<br>sign in.</h2>
+      <h2 *ngIf="!adminPortal">Good to have<br>you back.</h2>
+      <p class="auth-intro">{{ adminPortal ? 'Use the username and password on your administrator account.' : 'Use the username and password on your account.' }}</p>
       <form class="auth-form" (ngSubmit)="submit()">
         <label class="field"><span>Username</span><input name="loginUserName" [(ngModel)]="userName" autocomplete="username" required></label>
         <label class="field"><span>Password</span><input name="loginPassword" type="password" [(ngModel)]="password" autocomplete="current-password" required></label>
@@ -18,8 +21,11 @@
         <button class="button button-dark auth-submit" type="submit" [disabled]="busy">{{ busy ? 'Signing in…' : 'Sign in' }} <span aria-hidden="true">↗</span></button>
       </form>
       <div class="auth-links">
-        <span>New here? <a routerLink="/signup">Create account</a></span>
+        <span *ngIf="adminPortal">Passenger? <a routerLink="/login">Sign in here</a></span>
+        <span *ngIf="!adminPortal">New here? <a routerLink="/signup">Create account</a></span>
         <a routerLink="/forgot-password">Forgot password?</a>
+        <a *ngIf="adminPortal" routerLink="/admin/setup">Initial administrator setup</a>
+        <a *ngIf="!adminPortal" routerLink="/admin/login">Administrator sign in</a>
       </div>
     </div>
   </section>

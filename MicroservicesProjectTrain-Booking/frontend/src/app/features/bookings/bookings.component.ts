@@ -27,7 +27,6 @@ export class BookingsComponent implements OnInit {
   bookings: Booking[] = [];
   trains: Train[] = [];
   transactions: Record<number, Transaction> = {};
-  amounts: Record<number, number | null> = {};
   loading = false;
   cancellingId: number | null = null;
   statusFilter: 'ALL' | 'PAYMENT_PENDING' | 'PAID' | 'REFUNDED' = 'ALL';
@@ -90,10 +89,14 @@ export class BookingsComponent implements OnInit {
     return this.transactions[booking.bookingId];
   }
 
+  canPay(booking: Booking): boolean {
+    return typeof booking.totalFare === 'number' && Number.isFinite(booking.totalFare) && booking.totalFare > 0;
+  }
+
   processPayment(booking: Booking): void {
-    const amount = Number(this.amounts[booking.bookingId]);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      this.toast.error('Enter an amount greater than zero.');
+    const amount = booking.totalFare;
+    if (!this.canPay(booking) || amount == null) {
+      this.toast.error('This booking has no recorded fare.');
       return;
     }
     this.paymentsApi.charge(booking.bookingId, amount).subscribe({

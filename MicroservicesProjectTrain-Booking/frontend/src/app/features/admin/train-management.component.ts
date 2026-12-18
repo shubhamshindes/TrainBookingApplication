@@ -19,7 +19,7 @@ export class TrainManagementComponent implements OnInit {
   private readonly bookingsApi = inject(BookingApiService);
   private readonly toast = inject(ToastService);
   trains: Train[] = [];
-  newTrain = { name: '', source: '', destination: '', availableSeats: 100 };
+  newTrain = { name: '', source: '', destination: '', availableSeats: 100, farePerSeat: 0 };
   saving = false;
   editingId: number | null = null;
 
@@ -36,10 +36,11 @@ export class TrainManagementComponent implements OnInit {
       name: train.name.trim(),
       source: train.source.trim(),
       destination: train.destination.trim(),
-      availableSeats: Math.max(0, Math.floor(Number(train.availableSeats)))
+      availableSeats: Math.max(0, Math.floor(Number(train.availableSeats))),
+      farePerSeat: Number(train.farePerSeat)
     };
-    if (!updates.name || !updates.source || !updates.destination) {
-      this.toast.error('Train name and both route stations are required.');
+    if (!updates.name || !updates.source || !updates.destination || !Number.isFinite(updates.farePerSeat) || updates.farePerSeat <= 0) {
+      this.toast.error('Train name, route stations, and a fare greater than zero are required.');
       return;
     }
     this.trainsApi.update(train.id, updates).subscribe({
@@ -67,17 +68,19 @@ export class TrainManagementComponent implements OnInit {
       name: this.newTrain.name.trim(),
       source: this.newTrain.source.trim(),
       destination: this.newTrain.destination.trim(),
-      availableSeats: Math.floor(Number(this.newTrain.availableSeats))
+      availableSeats: Math.floor(Number(this.newTrain.availableSeats)),
+      farePerSeat: Number(this.newTrain.farePerSeat)
     };
-    if (!train.name || !train.source || !train.destination || train.availableSeats < 0) {
-      this.toast.error('Complete every train field with a valid seat count.');
+    if (!train.name || !train.source || !train.destination || train.availableSeats < 0
+        || !Number.isFinite(train.farePerSeat) || train.farePerSeat <= 0) {
+      this.toast.error('Complete every field with a valid seat count and per-seat fare.');
       return;
     }
     this.saving = true;
     this.trainsApi.add(train).subscribe({
       next: () => {
         this.saving = false;
-        this.newTrain = { name: '', source: '', destination: '', availableSeats: 100 };
+        this.newTrain = { name: '', source: '', destination: '', availableSeats: 100, farePerSeat: 0 };
         this.toast.success('Train added to the network.');
         this.load();
       },
