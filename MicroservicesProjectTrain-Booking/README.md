@@ -1,6 +1,6 @@
 # IRCTC Microservices — Local Development Guide
 
-A Spring Boot microservices application for train booking (IRCTC-style), built with Java 17, Spring Cloud, MySQL, Redis, and Apache Kafka, with integrated monitoring (Prometheus, Grafana, Zipkin, SonarQube).
+A Spring Boot microservices application for train booking (IRCTC-style), built with Java 25 LTS, Spring Cloud, MySQL, Redis, and Apache Kafka, with integrated monitoring (Prometheus, Grafana, Zipkin, SonarQube).
 
 ---
 
@@ -50,7 +50,7 @@ A Spring Boot microservices application for train booking (IRCTC-style), built w
 
 | Tool | Version | Notes |
 |---|---|---|
-| Java JDK | 17+ | Set `JAVA_HOME` |
+| Java JDK | 25 LTS | Set `JAVA_HOME` |
 | Apache Maven | 3.6+ | Available in `PATH` |
 | Docker Desktop | Any recent | Must be **running** before startup |
 
@@ -165,28 +165,58 @@ complete setup. The setup endpoint closes after the first administrator exists.
 Afterward, existing administrators can grant or remove admin access in the
 admin Users screen. Keep the bootstrap token secret and unset it after setup.
 
-### Password recovery by email OTP
+### Sign-in verification and password recovery
 
-Configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, and
-`MAIL_FROM` in the local `.env` or deployment environment. The user service
-requires a working SMTP account to send reset codes. Recovery codes expire after
-10 minutes, can be requested once per minute per account, and allow at most five
-verification attempts. The request response is the same whether or not an email
-matches an account. Restart the user service after changing mail settings.
+Sign-in requires a second verification code after the username and password are
+accepted. Users choose email or SMS before signing in. The API returns no JWT
+until that code is verified. SMS sign-in is available only after the account's
+mobile number has been verified. Codes expire after 10 minutes, allow five
+attempts, and can be resent once per minute. New accounts verify their email
+address during signup; mobile numbers remain unverified until separately
+verified for SMS recovery.
 
-The frontend flow is available from **Forgot password?** on the sign-in page.
-It requests an email code, then verifies that code before saving a new password.
-Passwords must be 12–72 characters. SMS/mobile OTP is not configured.
+The user service supports email codes through SMTP and mobile codes through
+Twilio. The `start-local.ps1` setup connects to local Mailpit at
+<http://localhost:8025> via `localhost:1025`; those messages are not delivered
+to Gmail. For Gmail, configure
+`MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`,
+`MAIL_USERNAME` as the Gmail address, `MAIL_PASSWORD` as a Google App Password,
+`MAIL_FROM` as that Gmail address, and set `MAIL_SMTP_AUTH=true` and
+`MAIL_SMTP_STARTTLS=true`. Do not put a normal Gmail account password in the
+environment. When running services directly with `start-local.ps1`, the script
+loads these `MAIL_*` values from `.env`. For Docker Compose, set
+`DOCKER_MAIL_HOST=smtp.gmail.com` to use Gmail; the default is the local Mailpit
+inbox at <http://localhost:8025>.
+
+Password recovery asks for the account email and tries email delivery first. If
+SMTP is unavailable, the same code is sent by SMS only when the account has a
+verified mobile number. To enable SMS, set `SMS_PROVIDER=twilio`,
+`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` in `.env` or
+the deployment environment. Keep these credentials out of source control.
+Mobile numbers use international format, such as `+919876543210`. Users can add
+or edit the number in **Account**; a changed number must be verified again.
+
+Recovery codes expire after 10 minutes, can be requested once per minute per
+account, and allow at most five verification attempts. The request message does
+not confirm whether an email matches an account; the API returns 503 if delivery
+cannot complete. Restart the user service after changing provider settings.
+The frontend flow is available from **Forgot password?** and handles
+email-first delivery with SMS fallback. Passwords must be 12 to 72 characters.
 
 ### API Routes (via Gateway :8080)
 
 | Path | Routed to |
 |---|---|
 | `POST /public/register` | user-service |
-| `POST /public/login` | user-service |
+| `POST /public/login` | validate password and send sign-in verification code |
+| `POST /public/login/verify` | verify sign-in code and return JWT |
 | `GET /public/admin-bootstrap/status` | user-service |
 | `POST /public/admin-bootstrap` | one-time initial administrator setup |
-| `POST /public/password-reset/request` | send a password reset email OTP |
+| `POST /public/email-verification/request` | send a signup email verification OTP |
+| `POST /public/email-verification/verify` | verify the signup email OTP |
+| `POST /public/phone-verification/request` | send a signup/account mobile verification OTP |
+| `POST /public/phone-verification/verify` | verify an account mobile number for SMS recovery |
+| `POST /public/password-reset/request` | send a password reset OTP by email, with verified-SMS fallback |
 | `POST /public/password-reset/complete` | verify OTP and update password |
 | `GET  /user/**` | user-service |
 | `GET  /trains/**` | train-service |

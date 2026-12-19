@@ -92,7 +92,7 @@ public class UserController {
     @PutMapping("/update/{id}")
     public ResponseEntity<?> updateUser(@PathVariable Long id, @RequestBody Map<String, Object> updates,
             Principal principal, Authentication authentication) {
-        logger.info("API call: PUT /users/update/{} with updates: {}", id, updates);
+        logger.info("API call: PUT /users/update/{} with fields: {}", id, updates.keySet());
         User target = userService.getUserById(id).orElseThrow(() -> new UserNotFoundException("User not found with ID: " + id));
         boolean admin = authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
@@ -113,7 +113,7 @@ public class UserController {
         try {
             response = userService.updateUser(id, updates);
         } catch (DataIntegrityViolationException ex) {
-            return ResponseEntity.status(409).body("Username is already taken");
+            return ResponseEntity.status(409).body("Username or mobile number is already in use");
         }
         if (response.equals("User not found")) {
             logger.warn("User update failed: User with ID {} not found", id);

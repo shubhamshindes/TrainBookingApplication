@@ -16,21 +16,65 @@ export class SignupComponent {
   private readonly router = inject(Router);
   userName = '';
   email = '';
+  phoneNumber = '';
   password = '';
   busy = false;
+  verificationBusy = false;
+  accountCreated = false;
+  code = '';
+  codeSent = false;
   error = '';
+  notice = '';
 
   submit(): void {
     this.error = '';
     this.busy = true;
-    this.auth.register(this.userName.trim(), this.email.trim(), this.password).subscribe({
+    this.auth.register(this.userName.trim(), this.email.trim(), this.phoneNumber.trim(), this.password).subscribe({
       next: () => {
         this.busy = false;
-        void this.router.navigateByUrl('/trains');
+        this.accountCreated = true;
+        this.password = '';
+        this.requestEmailCode();
       },
       error: (error: unknown) => {
         this.busy = false;
         this.error = apiError(error, 'We could not create your account. Please try again.');
+      }
+    });
+  }
+
+  requestEmailCode(): void {
+    this.error = '';
+    this.verificationBusy = true;
+    this.auth.requestEmailVerificationCode(this.userName.trim()).subscribe({
+      next: ({ message }) => {
+        this.verificationBusy = false;
+        this.codeSent = true;
+        this.notice = message;
+      },
+      error: (error: unknown) => {
+        this.verificationBusy = false;
+        this.error = apiError(error, 'Your account was created, but we could not send the email code. Try again.');
+      }
+    });
+  }
+
+  verifyEmail(): void {
+    this.error = '';
+    if (!/^\d{6}$/.test(this.code)) {
+      this.error = 'Enter the six-digit email code.';
+      return;
+    }
+
+    this.verificationBusy = true;
+    this.auth.verifyEmailCode(this.userName.trim(), this.code).subscribe({
+      next: () => {
+        this.verificationBusy = false;
+        void this.router.navigateByUrl('/login?registered=1');
+      },
+      error: (error: unknown) => {
+        this.verificationBusy = false;
+        this.error = apiError(error, 'The SMS code could not be verified. Request a new code and try again.');
       }
     });
   }

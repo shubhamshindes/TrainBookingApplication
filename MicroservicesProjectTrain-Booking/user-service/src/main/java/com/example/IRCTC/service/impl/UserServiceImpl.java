@@ -5,6 +5,8 @@ import com.example.IRCTC.entity.AdminBootstrapMarker;
 import com.example.IRCTC.enums.Role;
 import com.example.IRCTC.exceptions.UserNotFoundException;
 import com.example.IRCTC.repository.AdminBootstrapRepository;
+import com.example.IRCTC.repository.LoginVerificationChallengeRepository;
+import com.example.IRCTC.repository.PhoneVerificationChallengeRepository;
 import com.example.IRCTC.repository.UserRepository;
 import com.example.IRCTC.service.UserService;
 import org.slf4j.Logger;
@@ -32,6 +34,12 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private AdminBootstrapRepository adminBootstrapRepository;
+
+    @Autowired
+    private PhoneVerificationChallengeRepository phoneVerificationChallengeRepository;
+
+    @Autowired
+    private LoginVerificationChallengeRepository loginVerificationChallengeRepository;
 
     @Value("${app.security.admin-bootstrap-token:}")
     private String adminBootstrapToken;
@@ -177,6 +185,20 @@ public class UserServiceImpl implements UserService {
                 case "email":
                     logger.info("Updating email from {} to {}", userInDb.getEmail(), value);
                     userInDb.setEmail((String) value);
+                    break;
+                case "phoneNumber":
+                    String phoneNumber = value == null ? null : value.toString().trim();
+                    if (phoneNumber != null && !phoneNumber.isBlank()
+                            && !phoneNumber.matches("\\+[1-9]\\d{7,14}")) {
+                        throw new IllegalArgumentException("Use a mobile number in international format");
+                    }
+                    phoneNumber = phoneNumber == null || phoneNumber.isBlank() ? null : phoneNumber;
+                    if (!java.util.Objects.equals(phoneNumber, userInDb.getPhoneNumber())) {
+                        userInDb.setPhoneNumber(phoneNumber);
+                        userInDb.setPhoneVerified(false);
+                        phoneVerificationChallengeRepository.deleteById(userInDb.getUserName());
+                        loginVerificationChallengeRepository.deleteByUserName(userInDb.getUserName());
+                    }
                     break;
                 case "password":
                     logger.info("Updating password for user {}", userInDb.getUserName());

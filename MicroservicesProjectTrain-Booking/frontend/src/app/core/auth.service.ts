@@ -16,8 +16,12 @@ export class AuthService {
   private sessionCheck: Observable<boolean> | null = null;
   private sessionGeneration = 0;
 
-  login(userName: string, password: string): Observable<User> {
-    return this.authApi.login(userName, password).pipe(
+  requestLoginCode(userName: string, password: string, channel: 'EMAIL' | 'SMS'): Observable<{ requiresVerification: boolean; channel: 'EMAIL' | 'SMS'; message: string }> {
+    return this.authApi.login(userName, password, channel);
+  }
+
+  verifyLoginCode(userName: string, code: string): Observable<User> {
+    return this.authApi.verifyLoginCode(userName, code).pipe(
       map((rawToken) => rawToken.trim().replace(/^"|"$/g, '')),
       switchMap((token) => {
         if (!token) {
@@ -40,10 +44,24 @@ export class AuthService {
     );
   }
 
-  register(userName: string, email: string, password: string): Observable<User> {
-    return this.authApi.register(userName, email, password).pipe(
-      switchMap(() => this.login(userName, password))
-    );
+  register(userName: string, email: string, phoneNumber: string, password: string): Observable<unknown> {
+    return this.authApi.register(userName, email, phoneNumber, password);
+  }
+
+  requestPhoneVerificationCode(userName: string): Observable<{ message: string }> {
+    return this.authApi.requestPhoneVerificationCode(userName);
+  }
+
+  verifyPhoneCode(userName: string, code: string): Observable<{ message: string }> {
+    return this.authApi.verifyPhoneCode(userName, code);
+  }
+
+  requestEmailVerificationCode(userName: string): Observable<{ message: string }> {
+    return this.authApi.requestEmailVerificationCode(userName);
+  }
+
+  verifyEmailCode(userName: string, code: string): Observable<{ message: string }> {
+    return this.authApi.verifyEmailCode(userName, code);
   }
 
   requestPasswordResetCode(email: string): Observable<{ message: string }> {

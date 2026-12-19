@@ -25,6 +25,12 @@ public class User {
     @Column(name = "user_name", nullable = false, unique = true)
     private String userName;
     private String email;
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean emailVerified = true;
+    @Column(name = "phone_number", unique = true, length = 16)
+    private String phoneNumber;
+    @Column(name = "phone_verified", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean phoneVerified;
     @JsonIgnore
     private String password;
 
@@ -68,6 +74,30 @@ public class User {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public boolean isPhoneVerified() {
+        return phoneVerified;
+    }
+
+    public void setPhoneVerified(boolean phoneVerified) {
+        this.phoneVerified = phoneVerified;
     }
 
     public String getPassword() {

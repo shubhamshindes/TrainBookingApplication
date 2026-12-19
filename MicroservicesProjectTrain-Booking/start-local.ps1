@@ -9,7 +9,7 @@
     4. Launches each Spring Boot service in a separate PowerShell window
 
 .NOTES
-    Prerequisites: Java 17+, Maven 3.x, Docker Desktop (running)
+    Prerequisites: Java 25+, Maven 3.x, Docker Desktop (running)
     Run from the project root:
         .\start-local.ps1
 #>
@@ -74,6 +74,15 @@ if (Test-Path -LiteralPath $dotenvPath) {
         }
     }
 }
+
+# Local Java processes connect to Mailpit through the host-published port.
+if ([string]::IsNullOrWhiteSpace($env:MAIL_HOST) -or $env:MAIL_HOST -eq "mailpit") {
+    $env:MAIL_HOST = "localhost"
+}
+if ([string]::IsNullOrWhiteSpace($env:MAIL_PORT)) { $env:MAIL_PORT = "1025" }
+if ([string]::IsNullOrWhiteSpace($env:MAIL_FROM)) { $env:MAIL_FROM = "noreply@trackline.local" }
+if ([string]::IsNullOrWhiteSpace($env:MAIL_SMTP_AUTH)) { $env:MAIL_SMTP_AUTH = "false" }
+if ([string]::IsNullOrWhiteSpace($env:MAIL_SMTP_STARTTLS)) { $env:MAIL_SMTP_STARTTLS = "false" }
 
 if (-not $env:MYSQL_ROOT_PASSWORD) { $env:MYSQL_ROOT_PASSWORD = "Boss@8055" }
 if (-not $env:RAG_DB_PASSWORD) { $env:RAG_DB_PASSWORD = "postgres" }
