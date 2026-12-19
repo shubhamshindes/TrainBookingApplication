@@ -186,7 +186,8 @@ to Gmail. For Gmail, configure
 environment. When running services directly with `start-local.ps1`, the script
 loads these `MAIL_*` values from `.env`. For Docker Compose, set
 `DOCKER_MAIL_HOST=smtp.gmail.com` to use Gmail; the default is the local Mailpit
-inbox at <http://localhost:8025>.
+inbox at <http://localhost:8025> when `DOCKER_MAIL_HOST=mailpit`; if unset,
+Docker Compose uses `MAIL_HOST`.
 
 Password recovery asks for the account email and tries email delivery first. If
 SMTP is unavailable, the same code is sent by SMS only when the account has a
