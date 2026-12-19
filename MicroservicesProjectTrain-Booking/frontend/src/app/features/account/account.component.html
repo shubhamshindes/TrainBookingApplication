@@ -16,6 +16,22 @@
     <div class="profile-fields">
       <label class="field"><span>Username</span><input name="profileUserName" [(ngModel)]="profile.userName" required minlength="3" autocomplete="username"></label>
       <label class="field"><span>Email address</span><input name="profileEmail" type="email" [(ngModel)]="profile.email" required autocomplete="email"></label>
+      <label class="field"><span>Mobile number for SMS recovery</span><input name="profilePhone" type="tel" [(ngModel)]="profile.phoneNumber" autocomplete="tel" placeholder="+919876543210" pattern="\+[1-9][0-9]{7,14}" maxlength="16"><small>Use international format with a country code. Leave blank to remove it.</small></label>
+    </div>
+    <div class="profile-fields" *ngIf="auth.user() as user">
+      <p class="auth-intro" *ngIf="user.phoneNumber && user.phoneVerified">Your mobile number is verified for SMS recovery.</p>
+      <div *ngIf="user.phoneNumber && !user.phoneVerified">
+        <p class="auth-intro">Verify your mobile number before it can be used as a password-reset fallback.</p>
+        <button class="quiet-button" type="button" (click)="requestPhoneVerification()" [disabled]="phoneVerificationBusy">
+          {{ phoneVerificationBusy ? 'Sending…' : (phoneCodeSent ? 'Send another code' : 'Send verification code') }}
+        </button>
+        <div *ngIf="phoneCodeSent" class="auth-form">
+          <label class="field"><span>SMS verification code</span><input name="accountPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" [(ngModel)]="phoneVerificationCode" required></label>
+          <button class="button button-dark" type="button" (click)="verifyPhone()" [disabled]="phoneVerificationBusy">{{ phoneVerificationBusy ? 'Verifying…' : 'Verify mobile number' }}</button>
+        </div>
+        <p class="form-error" *ngIf="phoneVerificationError" role="alert">{{ phoneVerificationError }}</p>
+      </div>
+      <p class="auth-intro" *ngIf="!user.phoneNumber">Add a mobile number and save your profile to enable SMS recovery.</p>
     </div>
     <div class="profile-footer"><p>Your password stays private and is never shown here.</p><button class="button button-dark" type="submit" [disabled]="busy">{{ busy ? 'Saving…' : 'Save changes' }} <span aria-hidden="true">↗</span></button></div>
   </form>

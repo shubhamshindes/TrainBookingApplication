@@ -46,7 +46,7 @@ export class ForgotPasswordComponent {
     this.error = '';
     this.notice = '';
     if (!/^\d{6}$/.test(this.code)) {
-      this.error = 'Enter the six-digit code from your email.';
+      this.error = 'Enter the six-digit verification code.';
       return;
     }
     if (this.newPassword.length < 12 || this.newPassword.length > 72) {

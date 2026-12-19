@@ -13,13 +13,26 @@
       <span class="section-kicker">{{ adminPortal ? 'ADMINISTRATOR SIGN IN' : 'SIGN IN TO TRACKLINE' }}</span>
       <h2 *ngIf="adminPortal">Admin<br>sign in.</h2>
       <h2 *ngIf="!adminPortal">Good to have<br>you back.</h2>
-      <p class="auth-intro">{{ adminPortal ? 'Use the username and password on your administrator account.' : 'Use the username and password on your account.' }}</p>
-      <form class="auth-form" (ngSubmit)="submit()">
+      <p class="auth-intro" *ngIf="!codeSent">{{ adminPortal ? 'Use your administrator username and password. We will verify the sign-in by email or SMS.' : 'Use your username and password. We will verify the sign-in by email or SMS.' }}</p>
+      <p class="auth-intro" *ngIf="codeSent">Enter the code sent by {{ channel === 'EMAIL' ? 'email' : 'SMS' }} to finish signing in.</p>
+      <p class="auth-intro" *ngIf="notice" role="status">{{ notice }}</p>
+
+      <form *ngIf="!codeSent" class="auth-form" (ngSubmit)="submit()">
         <label class="field"><span>Username</span><input name="loginUserName" [(ngModel)]="userName" autocomplete="username" required></label>
         <label class="field"><span>Password</span><input name="loginPassword" type="password" [(ngModel)]="password" autocomplete="current-password" required></label>
+        <label class="field"><span>Send verification code by</span><select name="loginChannel" [(ngModel)]="channel"><option value="EMAIL">Email</option><option value="SMS">SMS</option></select></label>
         <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
-        <button class="button button-dark auth-submit" type="submit" [disabled]="busy">{{ busy ? 'Signing in…' : 'Sign in' }} <span aria-hidden="true">↗</span></button>
+        <button class="button button-dark auth-submit" type="submit" [disabled]="busy">{{ busy ? 'Checking details…' : 'Continue' }} <span aria-hidden="true">↗</span></button>
       </form>
+
+      <form *ngIf="codeSent" class="auth-form" (ngSubmit)="submit()">
+        <label class="field"><span>Six-digit {{ channel === 'EMAIL' ? 'email' : 'SMS' }} code</span><input name="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" [(ngModel)]="code" required></label>
+        <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+        <button class="button button-dark auth-submit" type="submit" [disabled]="busy">{{ busy ? 'Verifying…' : 'Verify and sign in' }} <span aria-hidden="true">↗</span></button>
+        <button class="quiet-button" type="button" (click)="requestCode()" [disabled]="busy">Send another code</button>
+        <button class="quiet-button" type="button" (click)="useAnotherMethod()" [disabled]="busy">Back to password sign in</button>
+      </form>
+
       <div class="auth-links">
         <span *ngIf="adminPortal">Passenger? <a routerLink="/login">Sign in here</a></span>
         <span *ngIf="!adminPortal">New here? <a routerLink="/signup">Create account</a></span>

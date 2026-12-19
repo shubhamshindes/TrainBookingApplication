@@ -72,13 +72,17 @@ services:
       - APP_SECURITY_JWT_SECRET=${APP_SECURITY_JWT_SECRET:?Set APP_SECURITY_JWT_SECRET before starting application containers}
       - APP_INTERNAL_SERVICE_TOKEN=${APP_INTERNAL_SERVICE_TOKEN:?Set APP_INTERNAL_SERVICE_TOKEN before starting application containers}
       - ADMIN_BOOTSTRAP_TOKEN=${ADMIN_BOOTSTRAP_TOKEN:-}
-      - MAIL_HOST=mailpit
-      - MAIL_PORT=1025
-      - MAIL_USERNAME=
-      - MAIL_PASSWORD=
+      - MAIL_HOST=${DOCKER_MAIL_HOST:-${MAIL_HOST:-mailpit}}
+      - MAIL_PORT=${MAIL_PORT:-1025}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
       - MAIL_FROM=${MAIL_FROM:-noreply@trackline.local}
-      - MAIL_SMTP_AUTH=false
-      - MAIL_SMTP_STARTTLS=false
+      - MAIL_SMTP_AUTH=${MAIL_SMTP_AUTH:-false}
+      - MAIL_SMTP_STARTTLS=${MAIL_SMTP_STARTTLS:-false}
+      - SMS_PROVIDER=${SMS_PROVIDER:-disabled}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-}
+      - TWILIO_FROM_NUMBER=${TWILIO_FROM_NUMBER:-}
       - SPRING_APPLICATION_JSON={"spring":{"data":{"redis":{"host":"redis","port":6379}}},"eureka":{"client":{"service-url":{"defaultZone":"http://eureka-server:8761/eureka/"}},"instance":{"prefer-ip-address":true}}}
     depends_on:
       mailpit:

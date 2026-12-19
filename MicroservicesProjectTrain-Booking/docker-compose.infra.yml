@@ -2,7 +2,7 @@
 # docker-compose.infra.yml
 #
 # Local development infrastructure ONLY.
-# Starts MySQL 8, Redis 7, Kafka, and Zookeeper on their standard ports.
+# Starts MySQL 8, Redis 7, Kafka, Zookeeper, and Mailpit on their standard ports.
 #
 # Usage:
 #   docker compose -f docker-compose.infra.yml up -d
@@ -10,6 +10,14 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 services:
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: irctc-mailpit-local
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine

@@ -9,6 +9,8 @@ public class UserDto {
     private Long id;
     private String userName;
     private String email;
+    private String phoneNumber;
+    private boolean phoneVerified;
     private List<String> roles;
 
     public static UserDto from(User user) {
@@ -16,6 +18,8 @@ public class UserDto {
         dto.setId(user.getId());
         dto.setUserName(user.getUserName());
         dto.setEmail(user.getEmail());
+        dto.setPhoneNumber(user.getPhoneNumber());
+        dto.setPhoneVerified(user.isPhoneVerified());
         dto.setRoles(user.getRoles() == null ? List.of()
                 : user.getRoles().stream().map(Enum::name).collect(Collectors.toList()));
         return dto;
@@ -43,6 +47,22 @@ public class UserDto {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public boolean isPhoneVerified() {
+        return phoneVerified;
+    }
+
+    public void setPhoneVerified(boolean phoneVerified) {
+        this.phoneVerified = phoneVerified;
     }
 
     public List<String> getRoles() {

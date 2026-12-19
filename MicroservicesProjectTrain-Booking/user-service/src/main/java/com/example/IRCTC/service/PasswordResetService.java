@@ -2,6 +2,7 @@ package com.example.IRCTC.service;
 
 import com.example.IRCTC.entity.PasswordResetChallenge;
 import com.example.IRCTC.entity.User;
+import com.example.IRCTC.repository.LoginVerificationChallengeRepository;
 import com.example.IRCTC.repository.PasswordResetChallengeRepository;
 import com.example.IRCTC.repository.UserRepository;
 import java.security.SecureRandom;
@@ -10,10 +11,6 @@ import java.time.Instant;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,34 +28,36 @@ public class PasswordResetService {
 
     private final UserRepository userRepository;
     private final PasswordResetChallengeRepository challengeRepository;
+    private final LoginVerificationChallengeRepository loginChallengeRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JavaMailSender mailSender;
-    private final String mailHost;
-    private final String mailFrom;
+    private final VerificationCodeDeliveryService codeDeliveryService;
 
     public PasswordResetService(
             UserRepository userRepository,
             PasswordResetChallengeRepository challengeRepository,
+            LoginVerificationChallengeRepository loginChallengeRepository,
             PasswordEncoder passwordEncoder,
-            JavaMailSender mailSender,
-            @Value("${spring.mail.host:}") String mailHost,
-            @Value("${app.mail.from:}") String mailFrom) {
+            VerificationCodeDeliveryService codeDeliveryService) {
         this.userRepository = userRepository;
         this.challengeRepository = challengeRepository;
+        this.loginChallengeRepository = loginChallengeRepository;
         this.passwordEncoder = passwordEncoder;
-        this.mailSender = mailSender;
-        this.mailHost = mailHost;
-        this.mailFrom = mailFrom;
+        this.codeDeliveryService = codeDeliveryService;
     }
 
     @Transactional
     public String requestCode(String suppliedEmail) {
-        if (!StringUtils.hasText(mailHost) || !StringUtils.hasText(mailFrom)) {
-            throw new EmailDeliveryUnavailableException("Password reset email is not configured");
+        if (!codeDeliveryService.isConfigured(VerificationChannel.EMAIL)
+                && !codeDeliveryService.isConfigured(VerificationChannel.SMS)) {
+            throw new CodeDeliveryUnavailableException("Password recovery delivery is not configured");
         }
-
         String email = normalizeEmail(suppliedEmail);
         if (email == null) {
+            return GENERIC_REQUEST_MESSAGE;
+        }
+
+        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
+        if (user == null) {
             return GENERIC_REQUEST_MESSAGE;
         }
 
@@ -68,12 +67,7 @@ public class PasswordResetService {
             return GENERIC_REQUEST_MESSAGE;
         }
 
-        User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
-        if (user == null) {
-            return GENERIC_REQUEST_MESSAGE;
-        }
-
-        String code = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
+        String code = newCode();
         if (challenge == null) {
             challenge = new PasswordResetChallenge();
             challenge.setEmail(email);
@@ -84,17 +78,25 @@ public class PasswordResetService {
         challenge.setAttempts(0);
         challengeRepository.save(challenge);
 
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(mailFrom);
-        message.setTo(user.getEmail());
-        message.setSubject("Your Trackline password reset code");
-        message.setText("Your password reset code is " + code + ". It expires in 10 minutes. "
-                + "If you did not request this code, you can ignore this email.");
+        String body = "Your Trackline password reset code is " + code + ". It expires in 10 minutes. "
+                + "If you did not request this code, you can ignore this message.";
         try {
-            mailSender.send(message);
-        } catch (MailException exception) {
-            logger.warn("Password reset email delivery failed for an account");
-            throw new EmailDeliveryUnavailableException("Password reset email delivery failed", exception);
+            codeDeliveryService.send(
+                    VerificationChannel.EMAIL,
+                    user.getEmail(),
+                    "Your Trackline password reset code",
+                    body);
+        } catch (CodeDeliveryUnavailableException emailFailure) {
+            if (!user.isPhoneVerified() || !StringUtils.hasText(user.getPhoneNumber())) {
+                logger.warn("Password reset email unavailable and no verified SMS fallback is available");
+                throw emailFailure;
+            }
+            logger.warn("Password reset email unavailable; attempting verified SMS fallback");
+            codeDeliveryService.send(
+                    VerificationChannel.SMS,
+                    user.getPhoneNumber(),
+                    "Your Trackline password reset code",
+                    body);
         }
         return GENERIC_REQUEST_MESSAGE;
     }
@@ -133,8 +135,13 @@ public class PasswordResetService {
 
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        loginChallengeRepository.deleteByUserName(user.getUserName());
         challengeRepository.delete(challenge);
         return true;
+    }
+
+    static String newCode() {
+        return String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
     }
 
     private static String normalizeEmail(String email) {

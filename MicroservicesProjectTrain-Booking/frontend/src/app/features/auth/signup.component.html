@@ -10,15 +10,24 @@
     <div class="auth-page-form">
       <span class="section-kicker">CREATE YOUR ACCOUNT</span>
       <h2>Start the<br>good part.</h2>
-      <p class="auth-intro">A few details and the departure board is yours.</p>
-      <form class="auth-form" (ngSubmit)="submit()">
+      <p class="auth-intro" *ngIf="!accountCreated">A few details and the departure board is yours.</p>
+      <form *ngIf="!accountCreated" class="auth-form" (ngSubmit)="submit()">
         <label class="field"><span>Username</span><input name="signupUserName" [(ngModel)]="userName" autocomplete="username" minlength="3" required></label>
         <label class="field"><span>Email address</span><input name="signupEmail" type="email" [(ngModel)]="email" autocomplete="email" required></label>
+        <label class="field"><span>Mobile number</span><input name="signupPhone" type="tel" [(ngModel)]="phoneNumber" autocomplete="tel" placeholder="+919876543210" pattern="\+[1-9][0-9]{7,14}" maxlength="16" required><small>Include the country code. We verify this number before using it for recovery SMS.</small></label>
         <label class="field"><span>Password</span><input name="signupPassword" type="password" [(ngModel)]="password" autocomplete="new-password" minlength="8" required></label>
         <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
         <button class="button button-dark auth-submit" type="submit" [disabled]="busy">{{ busy ? 'Creating account…' : 'Create account' }} <span aria-hidden="true">↗</span></button>
       </form>
-      <p class="auth-switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+      <form *ngIf="accountCreated" class="auth-form" (ngSubmit)="verifyEmail()">
+        <p class="auth-intro">Enter the six-digit code sent to {{ email }} to verify your email address.</p>
+        <label class="field"><span>Email verification code</span><input name="signupEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" [(ngModel)]="code" required></label>
+        <p class="auth-intro" *ngIf="notice" role="status">{{ notice }}</p>
+        <p class="form-error" *ngIf="error" role="alert">{{ error }}</p>
+        <button class="button button-dark auth-submit" type="submit" [disabled]="verificationBusy || !codeSent">{{ verificationBusy ? 'Verifying…' : 'Verify email address' }} <span aria-hidden="true">↗</span></button>
+        <button class="quiet-button" type="button" (click)="requestEmailCode()" [disabled]="verificationBusy">{{ codeSent ? 'Send another code' : 'Try sending the code again' }}</button>
+      </form>
+      <p class="auth-switch" *ngIf="!accountCreated">Already have an account? <a routerLink="/login">Sign in</a></p>
     </div>
   </section>
 </main>
