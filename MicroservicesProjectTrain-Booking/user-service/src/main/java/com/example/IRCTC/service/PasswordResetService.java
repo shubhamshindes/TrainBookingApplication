@@ -9,8 +9,6 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,13 +16,12 @@ import org.springframework.util.StringUtils;
 
 @Service
 public class PasswordResetService {
-    private static final Logger logger = LoggerFactory.getLogger(PasswordResetService.class);
     private static final Duration CODE_LIFETIME = Duration.ofMinutes(10);
     private static final Duration RESEND_COOLDOWN = Duration.ofSeconds(60);
     private static final int MAX_ATTEMPTS = 5;
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String GENERIC_REQUEST_MESSAGE =
-            "If an account matches that email, we will send a verification code.";
+            "If an account matches that email and the selected method is available, we will send a verification code.";
 
     private final UserRepository userRepository;
     private final PasswordResetChallengeRepository challengeRepository;
@@ -47,9 +44,14 @@ public class PasswordResetService {
 
     @Transactional
     public String requestCode(String suppliedEmail) {
-        if (!codeDeliveryService.isConfigured(VerificationChannel.EMAIL)
-                && !codeDeliveryService.isConfigured(VerificationChannel.SMS)) {
-            throw new CodeDeliveryUnavailableException("Password recovery delivery is not configured");
+        return requestCode(suppliedEmail, VerificationChannel.EMAIL);
+    }
+
+    @Transactional
+    public String requestCode(String suppliedEmail, VerificationChannel channel) {
+        VerificationChannel selectedChannel = channel == null ? VerificationChannel.EMAIL : channel;
+        if (!codeDeliveryService.isConfigured(selectedChannel)) {
+            throw new CodeDeliveryUnavailableException("Selected password recovery delivery is not configured");
         }
         String email = normalizeEmail(suppliedEmail);
         if (email == null) {
@@ -58,6 +60,10 @@ public class PasswordResetService {
 
         User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
         if (user == null) {
+            return GENERIC_REQUEST_MESSAGE;
+        }
+        if (selectedChannel == VerificationChannel.SMS
+                && (!user.isPhoneVerified() || !StringUtils.hasText(user.getPhoneNumber()))) {
             return GENERIC_REQUEST_MESSAGE;
         }
 
@@ -80,24 +86,14 @@ public class PasswordResetService {
 
         String body = "Your Trackline password reset code is " + code + ". It expires in 10 minutes. "
                 + "If you did not request this code, you can ignore this message.";
-        try {
-            codeDeliveryService.send(
-                    VerificationChannel.EMAIL,
-                    user.getEmail(),
-                    "Your Trackline password reset code",
-                    body);
-        } catch (CodeDeliveryUnavailableException emailFailure) {
-            if (!user.isPhoneVerified() || !StringUtils.hasText(user.getPhoneNumber())) {
-                logger.warn("Password reset email unavailable and no verified SMS fallback is available");
-                throw emailFailure;
-            }
-            logger.warn("Password reset email unavailable; attempting verified SMS fallback");
-            codeDeliveryService.send(
-                    VerificationChannel.SMS,
-                    user.getPhoneNumber(),
-                    "Your Trackline password reset code",
-                    body);
-        }
+        String destination = selectedChannel == VerificationChannel.EMAIL
+                ? user.getEmail()
+                : user.getPhoneNumber();
+        codeDeliveryService.send(
+                selectedChannel,
+                destination,
+                "Your Trackline password reset code",
+                body);
         return GENERIC_REQUEST_MESSAGE;
     }
 

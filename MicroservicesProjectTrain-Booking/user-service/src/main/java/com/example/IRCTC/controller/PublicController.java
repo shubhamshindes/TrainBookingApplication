@@ -143,7 +143,7 @@ public class PublicController {
         }
 
         Map<String, Object> response = new HashMap<>();
-        response.put("message", "User registered. Verify your email address to continue.");
+        response.put("message", "User registered. Verify your email address or mobile number to continue.");
         response.put("userId", savedUser.getId());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -202,10 +202,16 @@ public class PublicController {
     @PostMapping("/password-reset/request")
     public ResponseEntity<Map<String, String>> requestPasswordResetCode(
             @RequestBody(required = false) PasswordResetRequestDto request) {
+        VerificationChannel channel;
+        try {
+            channel = parseVerificationChannel(request == null ? null : request.getChannel());
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Choose email or SMS verification."));
+        }
         try {
             String email = request == null ? null : request.getEmail();
             return ResponseEntity.accepted().body(Map.of(
-                    "message", passwordResetService.requestCode(email)));
+                    "message", passwordResetService.requestCode(email, channel)));
         } catch (CodeDeliveryUnavailableException exception) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
                     "message", "Password reset delivery is temporarily unavailable. Please try again later."));

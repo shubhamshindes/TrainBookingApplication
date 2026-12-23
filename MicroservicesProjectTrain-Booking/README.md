@@ -172,8 +172,9 @@ accepted. Users choose email or SMS before signing in. The API returns no JWT
 until that code is verified. SMS sign-in is available only after the account's
 mobile number has been verified. Codes expire after 10 minutes, allow five
 attempts, and can be resent once per minute. New accounts verify their email
-address during signup; mobile numbers remain unverified until separately
-verified for SMS recovery.
+address or mobile number during signup. Users choose email or SMS when signing
+up and signing in. A mobile number is eligible for sign-in and recovery SMS
+only after it has been verified.
 
 The user service supports email codes through SMTP and mobile codes through
 Twilio. The `start-local.ps1` setup connects to local Mailpit at
@@ -189,9 +190,9 @@ loads these `MAIL_*` values from `.env`. For Docker Compose, set
 inbox at <http://localhost:8025> when `DOCKER_MAIL_HOST=mailpit`; if unset,
 Docker Compose uses `MAIL_HOST`.
 
-Password recovery asks for the account email and tries email delivery first. If
-SMTP is unavailable, the same code is sent by SMS only when the account has a
-verified mobile number. To enable SMS, set `SMS_PROVIDER=twilio`,
+Password recovery asks for the account email and lets the user choose email or
+SMS. SMS recovery is available only when the account has a verified mobile
+number. To enable SMS, set `SMS_PROVIDER=twilio`,
 `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` in `.env` or
 the deployment environment. Keep these credentials out of source control.
 Mobile numbers use international format, such as `+919876543210`. Users can add
@@ -202,7 +203,7 @@ account, and allow at most five verification attempts. The request message does
 not confirm whether an email matches an account; the API returns 503 if delivery
 cannot complete. Restart the user service after changing provider settings.
 The frontend flow is available from **Forgot password?** and handles
-email-first delivery with SMS fallback. Passwords must be 12 to 72 characters.
+the selected delivery method. Passwords must be 12 to 72 characters.
 
 ### API Routes (via Gateway :8080)
 
@@ -217,7 +218,7 @@ email-first delivery with SMS fallback. Passwords must be 12 to 72 characters.
 | `POST /public/email-verification/verify` | verify the signup email OTP |
 | `POST /public/phone-verification/request` | send a signup/account mobile verification OTP |
 | `POST /public/phone-verification/verify` | verify an account mobile number for SMS recovery |
-| `POST /public/password-reset/request` | send a password reset OTP by email, with verified-SMS fallback |
+| `POST /public/password-reset/request` | send a password reset OTP by the selected email or SMS method |
 | `POST /public/password-reset/complete` | verify OTP and update password |
 | `GET  /user/**` | user-service |
 | `GET  /trains/**` | train-service |

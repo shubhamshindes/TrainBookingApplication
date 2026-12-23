@@ -64,8 +64,8 @@ export class AuthService {
     return this.authApi.verifyEmailCode(userName, code);
   }
 
-  requestPasswordResetCode(email: string): Observable<{ message: string }> {
-    return this.authApi.requestPasswordResetCode(email);
+  requestPasswordResetCode(email: string, channel: 'EMAIL' | 'SMS'): Observable<{ message: string }> {
+    return this.authApi.requestPasswordResetCode(email, channel);
   }
 
   completePasswordReset(email: string, code: string, newPassword: string): Observable<{ message: string }> {

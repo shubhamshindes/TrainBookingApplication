@@ -36,8 +36,8 @@ export class AuthApiService {
   bootstrapFirstAdmin(userName: string, email: string, password: string, bootstrapToken: string): Observable<unknown> {
     return this.http.post(API + '/public/admin-bootstrap', { userName, email, password, bootstrapToken });
   }
-  requestPasswordResetCode(email: string): Observable<{ message: string }> {
-    return this.http.post<{ message: string }>(API + '/public/password-reset/request', { email });
+  requestPasswordResetCode(email: string, channel: 'EMAIL' | 'SMS'): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(API + '/public/password-reset/request', { email, channel });
   }
   completePasswordReset(email: string, code: string, newPassword: string): Observable<{ message: string }> {
     return this.http.post<{ message: string }>(API + '/public/password-reset/complete', { email, code, newPassword });

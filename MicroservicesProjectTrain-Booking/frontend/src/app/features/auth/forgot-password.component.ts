@@ -17,6 +17,7 @@ export class ForgotPasswordComponent {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   email = '';
+  channel: 'EMAIL' | 'SMS' = 'EMAIL';
   code = '';
   newPassword = '';
   confirmPassword = '';
@@ -29,7 +30,7 @@ export class ForgotPasswordComponent {
     this.error = '';
     this.notice = '';
     this.busy = true;
-    this.auth.requestPasswordResetCode(this.email.trim()).subscribe({
+    this.auth.requestPasswordResetCode(this.email.trim(), this.channel).subscribe({
       next: ({ message }) => {
         this.busy = false;
         this.codeSent = true;

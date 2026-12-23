@@ -17,6 +17,7 @@ export class SignupComponent {
   userName = '';
   email = '';
   phoneNumber = '';
+  verificationChannel: 'EMAIL' | 'SMS' = 'EMAIL';
   password = '';
   busy = false;
   verificationBusy = false;
@@ -34,7 +35,7 @@ export class SignupComponent {
         this.busy = false;
         this.accountCreated = true;
         this.password = '';
-        this.requestEmailCode();
+        this.requestVerificationCode();
       },
       error: (error: unknown) => {
         this.busy = false;
@@ -43,10 +44,20 @@ export class SignupComponent {
     });
   }
 
-  requestEmailCode(): void {
+  verificationChannelChanged(): void {
+    this.code = '';
+    this.codeSent = false;
+    this.notice = '';
+    this.error = '';
+  }
+
+  requestVerificationCode(): void {
     this.error = '';
     this.verificationBusy = true;
-    this.auth.requestEmailVerificationCode(this.userName.trim()).subscribe({
+    const request = this.verificationChannel === 'EMAIL'
+      ? this.auth.requestEmailVerificationCode(this.userName.trim())
+      : this.auth.requestPhoneVerificationCode(this.userName.trim());
+    request.subscribe({
       next: ({ message }) => {
         this.verificationBusy = false;
         this.codeSent = true;
@@ -54,27 +65,32 @@ export class SignupComponent {
       },
       error: (error: unknown) => {
         this.verificationBusy = false;
-        this.error = apiError(error, 'Your account was created, but we could not send the email code. Try again.');
+        this.error = apiError(error, 'Your account was created, but we could not send the verification code. Try again.');
       }
     });
   }
 
-  verifyEmail(): void {
+  verifyCode(): void {
     this.error = '';
     if (!/^\d{6}$/.test(this.code)) {
-      this.error = 'Enter the six-digit email code.';
+      this.error = 'Enter the six-digit verification code.';
       return;
     }
 
     this.verificationBusy = true;
-    this.auth.verifyEmailCode(this.userName.trim(), this.code).subscribe({
+    const verification = this.verificationChannel === 'EMAIL'
+      ? this.auth.verifyEmailCode(this.userName.trim(), this.code)
+      : this.auth.verifyPhoneCode(this.userName.trim(), this.code);
+    verification.subscribe({
       next: () => {
         this.verificationBusy = false;
-        void this.router.navigateByUrl('/login?registered=1');
+        void this.router.navigate(['/login'], {
+          queryParams: { registered: 1, channel: this.verificationChannel }
+        });
       },
       error: (error: unknown) => {
         this.verificationBusy = false;
-        this.error = apiError(error, 'The SMS code could not be verified. Request a new code and try again.');
+        this.error = apiError(error, 'The verification code could not be verified. Request a new code and try again.');
       }
     });
   }

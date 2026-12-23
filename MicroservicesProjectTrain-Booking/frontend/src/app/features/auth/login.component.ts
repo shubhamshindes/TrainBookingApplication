@@ -25,8 +25,12 @@ export class LoginComponent implements OnInit {
   notice = '';
 
   ngOnInit(): void {
+    const requestedChannel = this.route.snapshot.queryParamMap.get('channel')?.toUpperCase();
+    if (requestedChannel === 'EMAIL' || requestedChannel === 'SMS') {
+      this.channel = requestedChannel;
+    }
     if (this.route.snapshot.queryParamMap.has('registered')) {
-      this.notice = 'Your account is ready. Sign in to receive a verification code.';
+      this.notice = `Your account is ready. Sign in using ${this.channel === 'SMS' ? 'SMS' : 'email'} verification.`;
     } else if (this.route.snapshot.queryParamMap.has('created')) {
       this.notice = 'The administrator account is ready. Sign in to receive a verification code.';
     }

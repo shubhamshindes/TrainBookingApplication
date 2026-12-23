@@ -50,13 +50,12 @@ class PasswordResetServiceTest {
                 loginChallengeRepository,
                 passwordEncoder,
                 codeDeliveryService);
-        when(challengeRepository.findByEmailForUpdate(EMAIL)).thenReturn(Optional.empty());
-        when(passwordEncoder.encode(anyString())).thenReturn("hashed-code");
-        when(codeDeliveryService.isConfigured(VerificationChannel.EMAIL)).thenReturn(true);
     }
 
     @Test
     void sendsByEmailWithoutSmsWhenEmailDeliverySucceeds() {
+        stubChallengeCreation();
+        when(codeDeliveryService.isConfigured(VerificationChannel.EMAIL)).thenReturn(true);
         when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user(true)));
 
         service.requestCode(EMAIL);
@@ -68,28 +67,43 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    void fallsBackToVerifiedSmsWhenEmailDeliveryFails() {
+    void sendsBySmsWhenSelectedAndPhoneIsVerified() {
+        stubChallengeCreation();
+        when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user(true)));
+        when(codeDeliveryService.isConfigured(VerificationChannel.SMS)).thenReturn(true);
+
+        service.requestCode(EMAIL, VerificationChannel.SMS);
+
+        verify(codeDeliveryService).send(
+                eq(VerificationChannel.SMS), eq(PHONE), anyString(), anyString());
+        verify(codeDeliveryService, never())
+                .send(eq(VerificationChannel.EMAIL), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void doesNotFallBackToSmsWhenEmailWasSelected() {
+        stubChallengeCreation();
+        when(codeDeliveryService.isConfigured(VerificationChannel.EMAIL)).thenReturn(true);
         when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user(true)));
         doThrow(new CodeDeliveryUnavailableException("email down"))
                 .when(codeDeliveryService)
                 .send(eq(VerificationChannel.EMAIL), eq(EMAIL), anyString(), anyString());
 
-        service.requestCode(EMAIL);
-
-        verify(codeDeliveryService).send(
-                eq(VerificationChannel.SMS), eq(PHONE), anyString(), anyString());
+        assertThrows(CodeDeliveryUnavailableException.class, () -> service.requestCode(EMAIL, VerificationChannel.EMAIL));
+        verify(codeDeliveryService, never())
+                .send(eq(VerificationChannel.SMS), anyString(), anyString(), anyString());
     }
 
     @Test
-    void doesNotUseUnverifiedPhoneAsFallback() {
+    void doesNotSendSmsToAnUnverifiedPhone() {
         when(userRepository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(user(false)));
-        doThrow(new CodeDeliveryUnavailableException("email down"))
-                .when(codeDeliveryService)
-                .send(eq(VerificationChannel.EMAIL), eq(EMAIL), anyString(), anyString());
+        when(codeDeliveryService.isConfigured(VerificationChannel.SMS)).thenReturn(true);
 
-        assertThrows(CodeDeliveryUnavailableException.class, () -> service.requestCode(EMAIL));
+        service.requestCode(EMAIL, VerificationChannel.SMS);
         verify(codeDeliveryService, never())
                 .send(eq(VerificationChannel.SMS), anyString(), anyString(), anyString());
+        verify(codeDeliveryService, never())
+                .send(eq(VerificationChannel.EMAIL), anyString(), anyString(), anyString());
     }
 
     private static User user(boolean phoneVerified) {
@@ -99,5 +113,10 @@ class PasswordResetServiceTest {
         user.setPhoneNumber(PHONE);
         user.setPhoneVerified(phoneVerified);
         return user;
+    }
+
+    private void stubChallengeCreation() {
+        when(challengeRepository.findByEmailForUpdate(EMAIL)).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(anyString())).thenReturn("hashed-code");
     }
 }
